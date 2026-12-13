@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0c1223">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="description" content="Choose Arabic Flashcards, The Star Journey or Aerial TV.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+  <title>My apps</title>
+  <link rel="icon" type="image/svg+xml" href="home.svg">
+  <link rel="stylesheet" href="home.css">
+  <script defer src="colours.js"></script>
+  <script defer src="home.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <h1><img alt="" width="52" height="52" src="home.svg">My apps</h1>
+    <div class="date" aria-hidden="true"><span id="date"></span><time id="clock"></time></div>
+  </header>
+  <nav aria-label="Apps">
+    <a id="flashcards" href="https://kelhaloui.github.io/ayah/" class="tile mint" title="Red button or 1">
+      <div class="picture"><img width="640" height="416" src="flashcards.svg" alt=""></div>
+      <div class="title"><h2><span class="dot" aria-hidden="true"></span>Arabic Flashcards</h2><p>70 illustrated words</p></div>
+    </a>
+    <a id="journey" href="https://kelhaloui.github.io/quran/" class="tile violet" title="Green button or 2">
+      <div class="picture"><img width="640" height="416" src="journey.svg" alt=""></div>
+      <div class="title"><h2><span class="dot" aria-hidden="true"></span>The Star Journey</h2><p>Qur’an practice · Juz Amma</p></div>
+    </a>
+    <a id="aerial" href="https://kelhaloui.github.io/aerial-tv/" class="tile peach" title="Yellow button or 3">
+      <div class="picture"><img width="640" height="416" src="aerial.svg" alt=""></div>
+      <div class="title"><h2><span class="dot" aria-hidden="true"></span>Aerial TV</h2><p>Live TV from around the world</p></div>
+    </a>
+  </nav>
+  <footer aria-label="Remote controls">
+    <div><kbd aria-label="Left"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg></kbd><kbd aria-label="Right"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg></kbd><span>Move</span></div>
+    <div><kbd>OK</kbd><span>Open</span></div>
+    <div><kbd aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4 3 9l5 5M4 9h10a5.5 5.5 0 1 1 0 11h-4"/></svg></kbd><span>Back</span></div>
+    <button id="remote" title="Blue button or 4" type="button"><span class="dot" aria-hidden="true"></span>Check remote</button>
+  </footer>
+  <div id="tester" role="dialog" aria-modal="true" aria-labelledby="check" hidden>
+    <section class="panel">
+      <h2 id="check">Check your remote</h2>
+      <p>Press the four coloured buttons on your remote. A tick means the browser passed that button to the page.</p>
+      <div class="keys"><span><b class="dot red"></b>Red</span><span><b class="dot green"></b>Green</span><span><b class="dot yellow"></b>Yellow</span><span><b class="dot"></b>Blue</span></div>
+      <p id="result" role="status">Waiting for a button…</p>
+      <p>If a button opens a TV menu or does nothing, use the arrows and OK. Number keys 1, 2, 3 and 4 also work as shortcuts in colour order.</p>
+      <button type="button" id="done">OK · Done</button>
+    </section>
+  </div>
+</main>
+</body>
+</html>
