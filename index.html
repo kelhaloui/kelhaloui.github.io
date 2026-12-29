@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#0c1223">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex,nofollow">
-  <meta name="description" content="Choose Arabic Flashcards, The Star Journey or Aerial TV.">
+  <meta name="description" content="Choose Arabic Flashcards, The Star Journey, Aerial TV or I Read Arabic.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'">
   <title>My apps</title>
   <link rel="icon" type="image/svg+xml" href="home.svg">
-  <link rel="stylesheet" href="home.css">
+  <link rel="stylesheet" href="home.css?v=4">
   <script defer src="colours.js"></script>
-  <script defer src="home.js"></script>
+  <script defer src="home.js?v=4"></script>
 </head>
 <body>
 <main>
@@ -33,12 +33,16 @@
       <div class="picture"><img width="640" height="416" src="aerial.svg" alt=""></div>
       <div class="title"><h2><span class="dot" aria-hidden="true"></span>Aerial TV</h2><p>Live TV from around the world</p></div>
     </a>
+    <a id="reading" href="https://kelhaloui.github.io/read/" class="tile blue" title="Blue button or 4">
+      <div class="picture"><img width="640" height="416" src="reading.svg" alt=""></div>
+      <div class="title"><h2><span class="dot" aria-hidden="true"></span>I Read Arabic</h2><p lang="ar" dir="rtl">أَقْرَأُ بِالْعَرَبِيَّةِ</p></div>
+    </a>
   </nav>
   <footer aria-label="Remote controls">
     <div><kbd aria-label="Left"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg></kbd><kbd aria-label="Right"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg></kbd><span>Move</span></div>
     <div><kbd>OK</kbd><span>Open</span></div>
     <div><kbd aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4 3 9l5 5M4 9h10a5.5 5.5 0 1 1 0 11h-4"/></svg></kbd><span>Back</span></div>
-    <button id="remote" title="Blue button or 4" type="button"><span class="dot" aria-hidden="true"></span>Check remote</button>
+    <button id="remote" title="Down and OK or 5" type="button">Check remote</button>
   </footer>
   <div id="tester" role="dialog" aria-modal="true" aria-labelledby="check" hidden>
     <section class="panel">

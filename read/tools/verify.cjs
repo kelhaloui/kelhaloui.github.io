@@ -1,0 +1,39 @@
+/* node read/tools/verify.cjs */
+const assert = require('node:assert/strict');
+global.window=global;
+for (const f of ['words','examples','advanced','deck','naskh-layout','hafs-layout','naskh-paths','hafs-paths'])require('../'+f+'.js');
+const {cards,byId,levels,letters,images,choose,normal,bases}=Learn;
+assert.equal(levels.length,13);
+assert.equal(letters.length,29);
+assert.equal(vocabulary.length,270);
+assert.equal(cards.length,Object.keys(byId).length);
+const strings=new Set();
+for (const c of cards){
+ if(c.lv>=2&&c.lv<=6)assert.ok(c.matched,c.id);
+ if(c.lv===3)assert.ok(c.ex[0].includes(c.text),c.text);
+
+ assert.ok(c.id&&c.text&&c.say&&levels[c.lv],JSON.stringify(c));
+ for(const f of [c,...(c.forms||[])]){
+  if (f.ex){
+   const [word,index,id]=f.ex;
+   assert.equal(normal(bases(word))[index],c.l,word);
+   if(id)assert.ok(images[id],id);
+  }
+  if(f.pic)assert.ok(images[f.pic],f.pic);
+  for(let s of [f.text,f.short,f.joint,f.name,f.ex?.[0],...(f.parts||[])])if(s)strings.add(s.replace(/[.،!؟]$/,'').trim());
+ }
+}
+for(const text of strings)for(const face of ['naskh','hafs']){
+ const [box,lines]=global[face+'layout'][text]||[];
+ assert.ok(box&&box[2]>0&&box[3]>0&&lines.length>0,face+' '+text);
+ for(const [id] of lines)assert.ok(id&&global[face+'paths'][id],face+' '+text);
+}
+const opts={lv:[1],ls:['ب'],pos:[],ms:[],front:[],allForms:false};
+assert.deepEqual(choose(opts).map(c=>c.text),['ب','بـ','ـبـ','ـب']);
+assert.equal(choose({...opts,allForms:true})[0].forms.length,4);
+assert.deepEqual(choose({...opts,lv:[3]}).map(c=>c.text),['بَا','بِي','بُو']);
+assert.equal(choose({...opts,lv:[4,5],front:[1],pos:[3]}).length,4);
+assert.equal(choose({...opts,lv:[2],pos:[2],ms:[0]})[0].text,'ـبَـ');
+assert.ok(advanced.every(c=>c.title[0]&&c.note[1]));
+for(const sign of ['ً','ٌ','ٍ','ࣰ','ࣱ','ࣲ','ۢ','ۭ','ۥ','ۦ','۟','۠'])assert.ok(advanced.some(c=>c.text.includes(sign)),sign);
+console.log(cards.length+' unique cards and variants, '+strings.size+' strings in each script. All passed.');

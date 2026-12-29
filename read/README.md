@@ -1,0 +1,22 @@
+# أَقْرَأُ بِالْعَرَبِيَّةِ
+
+[Open I Read Arabic](https://kelhaloui.github.io/read/) · [My apps](https://kelhaloui.github.io/)
+
+Start with letters, then explore letter positions, short vowels, long vowels, sukun, shadda, tanween, blending, picture words, short sentences, alternate shapes and joins, Quranic words and Hafs reading signs. Select the card counter to jump to a card. Open Levels for custom and shuffled practice. The four coloured remote keys, in order, go back a card, go forward, flip, and play the audio. The matching number keys are 1 through 4.
+
+## Reading together
+
+* Choose English or العربية in the header. Arabic is the default. The reading material remains in Arabic.
+* A star marks a card as mastered. A flag adds it to the review set. Switching readers saves separate choices and progress. This browser’s local storage holds the profiles, so a nickname is sufficient.
+* The forms can be viewed separately or together. Alif, dal, dhal, ra, zay and waw do not connect to a following letter. Some forms look alike. A shape on its own is a handwriting sample. To read a still or doubled letter, listen to the combined syllable.
+* The examples illustrate the sound or the letter shape. A word may show the same sound in a different position. Some examples have no matching picture.
+* Audio uses an Arabic voice provided by the browser or operating system. Speed and automatic playback are optional. The voice may be unavailable or misread short combinations. Detailed sign cards speak the tip. Learn recitation with a teacher.
+* The reader caches its shell in supporting browsers and saves illustrations as they are opened. It shares illustrations, fonts and remote key helpers with the other apps on this site. Each app manages its own cache and settings.
+
+## Sources and maintenance
+
+The Hafs examples in [advanced.js](advanced.js) include chapter and verse references. Their source is the [QPC Hafs text](https://quran.ai/). The examples use Unicode marks with Amiri Quran, including separate code points for the open tanween forms. See the [Madinah conventions](https://bayyin.org/fusha/dabt) and [reading signs](https://quranpedia.app/books/b13896/s26.html). The classroom exercises are separate from the excerpts.
+
+The Naskh and Hafs-style lessons use artwork shaped from [Noto Naskh Arabic](https://kelhaloui.github.io/ayah/270/fonts/OFL-Noto.txt) and [Amiri Quran](https://kelhaloui.github.io/quran/OFL-Amiri.txt). [Nunito](../OFL-Nunito.txt) is the Latin interface typeface. Font licences are the SIL Open Font License 1.1. The picture index in words.js refers to the [270-card collection](https://kelhaloui.github.io/ayah/270/).
+
+Run `node read/tools/verify.cjs` to check card IDs, examples, highlights and both sets of outlines. After changing practice strings run `python read/tools/layout.py` and repeat verification. The generator needs Node, fontTools, brotli, uharfbuzz and the two WOFF2 files at the same relative paths as on the public site. Bump the cache suffix in sw.js when changing the shell. Serve the site over HTTP for testing.

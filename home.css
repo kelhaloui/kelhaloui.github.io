@@ -11,7 +11,7 @@ h1{font-size:2.48em;line-height:1.16;letter-spacing:-.045em;font-weight:920}h1 i
 .date{color:#c4cde3;font-weight:700;font-size:1.03em}
 time{font-size:1.52em;font-weight:820;color:#fffcf6;letter-spacing:-.029em;line-height:1.08;margin-left:.7em;padding-left:.7em;border-left:1px solid #ffffff36;font-variant-numeric:tabular-nums}
 time:empty{display:none}
-nav{align-items:stretch;justify-content:space-between;flex-wrap:wrap;gap:1.8em;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+nav{align-items:stretch;justify-content:space-between;flex-wrap:wrap;gap:1.8em;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 .tile{display:block;background:#1b2942;min-width:0;position:relative;outline:none;color:inherit;overflow:hidden;border-radius:1.3em;text-decoration:none;box-shadow:0 .8em 2.2em #030a1026;transition:transform .2s,box-shadow .2s;-webkit-tap-highlight-color:transparent}
 .mint{background:linear-gradient(125deg,#1c4046,#182d3d);--glow:#6ce7d143}
 .violet{background:linear-gradient(125deg,#332e5a,#252641);--glow:#9573fa5e}
@@ -58,3 +58,12 @@ button:hover{background:#ffffff17}
 }
 @media(max-width:360px){main{width:90vw}.picture{width:31%}.title{padding:1em .76em}h2{font-size:1.15em}.tile{min-height:6.55em}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.blue{background:linear-gradient(125deg,#1d3f63,#1d2b49);--glow:#509bff5e}
+body[data-app=reading]::before{background:radial-gradient(ellipse at 93% 64%,rgba(62,159,244,.22),transparent 62%)}
+@font-face{font-family:Naskh;src:url(/ayah/270/fonts/noto-naskh-arabic.woff2) format("woff2");font-display:swap}
+#reading p{font:700 1.23em/1.2 Naskh,serif;text-align:left;letter-spacing:0}
+@media(orientation:landscape) and (min-width:661px){
+ nav{gap:1.35em}.title{padding:1.12em .96em 1.2em}
+ h2{font-size:1.26em}.tile p{font-size:.88em}
+}

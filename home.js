@@ -70,10 +70,11 @@
     if (colour!==-1) {
       e.preventDefault();
       if (!e.repeat) {
-        if(colour===3)check();else{pick(colour,true);tiles[colour].click();}
+        pick(colour,true);tiles[colour].click();
       }
       return;
     }
+    if(k==='5'||n===53||n===101){e.preventDefault();if(!e.repeat)check();return;}
     var atHelp=document.activeElement===help;
     var portrait=window.innerWidth<=660 || window.innerWidth<window.innerHeight;
     if((n===40||k==='ArrowDown'||k==='Down') && (!portrait || selected===tiles.length-1) && !atHelp){
