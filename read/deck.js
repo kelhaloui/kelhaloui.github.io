@@ -64,7 +64,6 @@ function matchExample(c){
      if(!s.startsWith(c.text,groups.slice(0,i).join('').length))return;
      if(c.text!=='آ'&&groups[i+1]!=='ايو'[c.v])return;
    }else if(!g.includes(mark))return;
-   if(c.lv===2&&g.includes('ّ'))return;
    const pos=i===0?1:i===groups.length-1?3:2;
    const value=(id?6:0)-(s===c.text?3:0)+(pos===c.p?4:0)+(c.lv===5&&g.includes(vowels[c.v])?5:0)
     +(c.lead!=null&&i&&groups[i-1].includes(vowels[c.lead])?3:0)+(i===0?1:0)-groups.length/10;
@@ -78,7 +77,7 @@ function build() {
  function add(lv,key,props){
    const c=Object.assign({lv,id:keys[lv]+'-'+key},props);
    c.say=c.say||c.text;
-   if(lv>=2&&lv<=6){
+   if(lv>=3&&lv<=6){
      const found=matchExample(c);
      if(found){c.ex=found;c.matched=true;}
    }
@@ -87,10 +86,11 @@ function build() {
  }
  letters.forEach((l,i)=>{
    const name=names[i], base={l,name,say:name};
-   const forms=position.map((_,p)=>({p,text:shape(l,p),ex:p?examples[l][p-1]:pictures[l]}));
+   const separate=l==='ا'?['وَرْدًا',3,'rose']:shortExamples[l][0][0];
+   const forms=position.map((_,p)=>({p,text:shape(l,p),ex:p?examples[l][p-1]:separate}));
    const note=nonJoin.includes(l)?['يتّصل بما قبله فقط، فلا يمتدّ الخطّ إلى الحرف التالي.','It joins only to the letter on its right. Look for a gap after it.']:l==='ء'?['تُكتب الهمزة وحدها أو على حرف. انظر إلى موضعها في المثال.','Hamza can stand alone or sit on a carrier. Look at the example.']:null;
    forms.forEach(f=>add(1,l+f.p,{...base,...f,note}));
-   add(1,l+'all',{...base,text:l,forms,note,ex:pictures[l]});
+   add(1,l+'all',{...base,text:l,forms,note,ex:separate});
    // Alif is a long vowel. Short initial vowel sounds use hamza on a carrier.
    if(l==='ا')return;
    vowels.forEach((m,v)=>{
@@ -99,9 +99,11 @@ function build() {
      add(0,l+v,{l,v,m:v,text:sound,say:sound});
      const ex=pictures[l];
      const common={l,name,ex,v,m:v};
-     const forms=position.map((_,p)=>({p,text:l==='ء'?(p===2?'ـئ'+m:p===3?'ء'+m:a):shape(l,p,m),ex:p?examples[l][p-1]:ex}));
-     forms.forEach(f=>add(2,l+v+f.p,{...common,...f,say:sound}));
-     add(2,l+v+'all',{...common,text:sound,forms,say:sound});
+     // A position exercise must never substitute the right sound in the wrong position.
+     const hamza=['ء'+m,a,'ـئ'+m+'ـ','ـئ'+m];
+     const forms=position.map((_,p)=>({p,text:l==='ء'?hamza[p]:shape(l,p,m),ex:shortExamples[l][p][v]}));
+     forms.forEach(f=>add(2,l+v+f.p,{l,v,m:v,...f,say:sound}));
+     add(2,l+v+'all',{l,v,m:v,text:sound,forms,say:sound});
      const long=l==='ء'?['آ','إِي','أُو'][v]:sound+'ايو'[v];
      add(3,l+v,{...common,text:long,short:sound,say:long});
      const ending=l==='ء'?'ء':l;

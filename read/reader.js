@@ -113,15 +113,16 @@ function sample(c){
  return ex?ink(ex[0],[ex[1]],c.lv===3?[ex[1]+1]:[]):'';
 }
 function printed(c){
- const context=mode('show'),joint=mode('joined');
+ const context=(c.lv===2&&!opt.example)?'only':mode('show'),joint=mode('joined');
+ const positional=c.lv===1||c.lv===2;
  if(c.forms&&c.joint&&joint==='context')return ink(c.joint,[1]);
  if(c.forms){
    const comparison=c.joint&&joint==='both';
-   return '<div class="forms'+(comparison?' combined':'')+'" dir="rtl">'+c.forms.map(f=>'<div><small dir="auto">'+t(position[f.p])+'</small>'+
-   (c.lv===1&&context==='context'?'':'<div class="form">'+ink(f.text)+'</div>')+
-   (c.lv===1&&context!=='only'?'<div class="mini">'+sample(f)+'</div>':'')+'</div>').join('')+(comparison?'<div><small dir="auto">'+tr('مع الحرف السابق','Together')+'</small><div class="form">'+ink(c.joint,[1])+'</div></div>':'')+'</div>';
+   return '<div class="forms'+(comparison?' combined':positional&&context!=='only'?' examples'+(context==='context'?' words-only':''):'')+'" dir="rtl">'+c.forms.map(f=>'<div><small dir="auto">'+t(position[f.p])+'</small>'+
+   (positional&&context==='context'?'':'<div class="form">'+ink(f.text)+'</div>')+
+   (positional&&context!=='only'?'<div class="mini">'+sample(f)+'</div>':'')+'</div>').join('')+(comparison?'<div><small dir="auto">'+tr('مع الحرف السابق','Together')+'</small><div class="form">'+ink(c.joint,[1])+'</div></div>':'')+'</div>';
  }
- if(c.lv===1&&context!=='only')return '<div class="pair">'+(context==='both'?'<div>'+ink(c.text)+'</div>':'')+'<div>'+sample(c)+'</div></div>';
+ if(positional&&context!=='only')return '<div class="pair'+(c.lv===2?' vowel-pair':'')+'">'+(context==='both'?'<div>'+ink(c.text)+'</div>':'')+'<div>'+sample(c)+'</div></div>';
  if(c.lv===3&&opt.long==='both')return '<div class="pair" dir="rtl"><div><small dir="auto">'+tr('قصير','Short')+'</small>'+ink(c.short)+'</div><div><small dir="auto">'+tr('طويل','Long')+'</small>'+ink(c.text,[],[1])+'</div></div>';
  if(c.joint&&joint!=='only')return '<div class="pair" dir="rtl">'+(joint==='both'?'<div>'+ink(c.text)+'</div>':'')+'<div>'+ink(c.joint,[1])+'</div></div>';
  const focus=c.focus||(kid.cfg.ls.length?Array.from(c.letters).map((l,i)=>kid.cfg.ls.includes(l)?i:-1):[]);
@@ -133,10 +134,12 @@ function nameFor(c){
  if(c.m!=null)return t(marks[c.m])+(c.p!=null?' · '+t(position[c.p]):'');
  return '';
 }
+function groupWords(c){return c.lv===2&&c.forms&&opt.example;}
 function clue(c){
  const word=c.ex&&c.ex[0],id=c.ex?c.ex[2]:c.pic,art=id&&opt.pictures;
  let heading=c.name||nameFor(c), note=c.note?t(c.note):'';
  if(!back)return '<img class="cover" src="book.svg" alt=""><div class="cover-title">'+tr('حَانَ دَوْرُكَ!','Your turn!')+'</div><span>'+tr('اقرأ ثم اقلب البطاقة','Read, then flip the card')+'</span>';
+ if(groupWords(c))return '<span class="word-grid" dir="rtl">'+c.forms.map(f=>'<span><small dir="auto">'+t(position[f.p])+'</small><span class="example">'+sample(f)+'</span></span>').join('')+'</span>'+(opt.sound?'<span class="hear">'+icon('speak')+tr('استمع إلى الكلمات','Hear the words')+'</span>':'');
  if(!heading&&!art)heading=tr('أحسنت!','Well done!');
  if(c.lv===7&&!art)note='<div class="parts" dir="rtl">'+c.parts.map(s=>'<span>'+ink(s)+'</span>').join('')+'</div>';
  if(c.lv===3)note=tr('أَطِلِ الصَّوْتَ حَرَكَتَيْنِ.','Hold the long vowel for two beats.');
@@ -154,7 +157,7 @@ function study(){
  const title=review?tr('للمراجعة','Review'):t(levels[c.lv]);
  const sounds=c.lv===0;
  const label=sounds?'':nameFor(c);
- const book=c.ex&&back&&opt.example&&opt.sound;
+ const book=(c.ex||groupWords(c))&&back&&opt.example&&opt.sound;
  const id=c.ex?c.ex[2]:c.pic;
  const coloured=back&&opt.pictures&&id&&images[id];
  const btns=[['prev',tr('السابق','Previous')],['next',n===count?tr('النهاية','Finish'):tr('التالي','Next')],['flip',back?tr('إخفاء','Hide'):tr('اقلب البطاقة','Flip card')],['speak',c.lv===12&&c.ref?tr('اسمع الشرح','Hear the tip'):tr('استمع','Listen')]];
@@ -163,7 +166,7 @@ function study(){
  '<div class="meter"><div style="width:'+100*n/count+'%"></div></div>'+
  '<div class="front">'+(label?'<span class="tag">'+label+'</span>':'')+'<div class="printed" id="card" aria-live="polite" dir="rtl" lang="ar">'+printed(c)+'</div></div>'+
  '<div class="marks">'+btn('star',icon('star')+(kid.stars[c.id]?tr('أتقنتها','Mastered'):tr('قرأتُها','I can read it')),'master',pressed(kid.stars[c.id]))+btn('review',icon('review')+(kid.review[c.id]?tr('للمراجعة','Saved for review'):tr('أراجعها','Practise again')),'again',pressed(kid.review[c.id]))+'</div></article>'+
- (sounds?'':btn('hint',clue(c),'hint'+(back?' open':'')+(coloured?' with-picture':''),'style="--tint:'+(coloured?coloured.theme:'#e5f0e4')+'" aria-label="'+(book?tr('استمع إلى الكلمة','Hear the word'):back?tr('إخفاء','Hide'):tr('اقلب البطاقة','Flip card'))+'"'))+'</section>'+
+ (sounds?'':btn('hint',clue(c),'hint'+(back?' open':'')+(coloured?' with-picture':''),'style="--tint:'+(coloured?coloured.theme:'#e5f0e4')+'" aria-label="'+(book?(groupWords(c)?tr('استمع إلى الكلمات','Hear the words'):tr('استمع إلى الكلمة','Hear the word')):back?tr('إخفاء','Hide'):tr('اقلب البطاقة','Flip card'))+'"'))+'</section>'+
  '<div class="actions">'+btns.map(([key,name],i)=>((sounds&&i===2)||(i===3&&!opt.sound))?'':btn(key,'<span class="remote">'+(i+1)+'</span>'+icon(key)+name,'action','data-number="'+(i+1)+'"')).join('')+'</div>';
  kid.seen[c.id]=1;
  if(!review&&kid.cfg.lv.length===1)kid.remember[c.lv]=c.id;
@@ -361,6 +364,7 @@ function click(action){
  if(k==='prev'||k==='next')return move(k==='next'?1:-1);
  if(k==='speak')return speak();
  if((k==='flip'||k==='hint')&&c.lv===0)return;
+ if(k==='hint'&&back&&groupWords(c)&&opt.sound)return speak(c.forms.map(f=>f.ex[0]).join('، '));
  if(k==='hint'&&back&&c.ex&&opt.example&&opt.sound)return speak(c.ex[0]);
  if(k==='flip'||k==='hint'){back=!back;stop();}
  save();draw(action);

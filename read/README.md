@@ -9,7 +9,7 @@ Start with one short sound per card (بَ، بِ، بُ). Level 1 has 84 isolate
 * Choose English or العربية in the header. Arabic is the default. The reading material remains in Arabic.
 * A star marks a card as mastered. A flag adds it to the review set. Switching readers saves separate choices and progress. This browser’s local storage holds the profiles, so a nickname is sufficient.
 * The forms can be viewed separately or together. Alif, dal, dhal, ra, zay and waw do not connect to a following letter. Some forms look alike. A shape on its own is a handwriting sample. To read a still or doubled letter, listen to the combined syllable.
-* The examples illustrate the sound or the letter shape. A word may show the same sound in a different position. Some examples have no matching picture.
+* Level 3 pairs every short vowel with its position in a real word. The isolated form occurs after a letter that breaks the join. The other forms show the start, middle or joined end of a word. All four examples are available in the combined view. Some words have no matching picture.
 * Audio uses an Arabic voice provided by the browser or operating system. Speed and automatic playback are optional. The voice may be unavailable or misread short combinations. Detailed sign cards speak the tip. Learn recitation with a teacher.
 * The reader caches its shell in supporting browsers and saves illustrations as they are opened. It shares illustrations, fonts and remote key helpers with the other apps on this site. Each app manages its own cache and settings.
 

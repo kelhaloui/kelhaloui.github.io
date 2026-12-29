@@ -8,12 +8,30 @@ assert.equal(letters.length,29);
 assert.equal(vocabulary.length,270);
 assert.equal(cards.length,Object.keys(byId).length);
 const strings=new Set();
+const positions=new Set();
+function verifyPosition(c,f){
+ const [word,index]=f.ex;
+ const units=word.match(/.[\u064b-\u065f\u0670]*/gu);
+ const exact=f.text.replace(/ـ/g,'');
+ assert.equal(units[index],exact,word+' '+f.text);
+ assert.equal(exact[1],Learn.vowels[c.v]);
+ assert.equal(normal(exact[0]),c.l);
+ const left=index+1<units.length;
+ const right=index>0&&!'اأإآدذرزوؤء'.includes(units[index-1][0]);
+ assert.equal(f.p,left?(index===0?1:2):(right?3:0),word+' position '+f.p);
+ assert.equal(f.text.startsWith('ـ'),right,word+' joins previous');
+ assert.equal(f.text.endsWith('ـ'),left&&!'اأإآدذرزوؤء'.includes(exact[0]),word+' joins next');
+ assert.notEqual(units[index+1],'ايو'[c.v],word+' has a long vowel');
+ if(!c.v)assert.notEqual(units[index+1],'ى');
+ positions.add(c.l+c.v+f.p);
+}
 for (const c of cards){
- if(c.lv>=2&&c.lv<=6)assert.ok(c.matched,c.id);
+ if(c.lv>=3&&c.lv<=6)assert.ok(c.matched,c.id);
  if(c.lv===3)assert.ok(c.ex[0].includes(c.text),c.text);
 
  assert.ok(c.id&&c.text&&c.say&&levels[c.lv],JSON.stringify(c));
  for(const f of [c,...(c.forms||[])]){
+  if(c.lv===2&&f.p!=null)verifyPosition(c,f);
   if (f.ex){
    const [word,index,id]=f.ex;
    assert.equal(normal(bases(word))[index],c.l,word);
@@ -23,6 +41,7 @@ for (const c of cards){
   for(let s of [f.text,f.short,f.joint,f.name,f.ex?.[0],...(f.parts||[])])if(s)strings.add(s.replace(/[.،!؟]$/,'').trim());
  }
 }
+assert.equal(positions.size,336);
 for(const text of strings)for(const face of ['naskh','hafs']){
  const [box,lines]=global[face+'layout'][text]||[];
  assert.ok(box&&box[2]>0&&box[3]>0&&lines.length>0,face+' '+text);
