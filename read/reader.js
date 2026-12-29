@@ -7,8 +7,27 @@ const storeKey='iqra-family-v1';
 const baseCfg=lv=>({lv:[lv],ls:[],ms:[],pos:[],front:[],allForms:false,shuffle:false});
 const defaults={font:'naskh',colour:'classic',sound:true,auto:false,slow:false,pictures:true,example:true,highlight:true,joined:'both',show:'both',long:'both',forms:'each'};
 function child(name=''){return {name,opts:{...defaults},stars:{},review:{},done:{},seen:{},cfg:baseCfg(0),at:0,order:[],remember:{}};}
-let saved={lang:'ar',who:0,kids:[child()]}, local=true;
+let saved={soundStart:true,lang:'ar',who:0,kids:[child()]}, local=true;
 try{const raw=JSON.parse(localStorage.getItem(storeKey));if(raw&&raw.kids&&raw.kids[raw.who])saved=raw;}catch(e){local=false;}
+// Names are no longer a lesson. Preserve past stars, and route old flagged
+// letters to their position examples. A name alone never earns vowel credit.
+if(!saved.soundStart){
+ for(const p of saved.kids){
+   if(p.cfg.lv.includes(0)){
+     p.at=0;p.order=[];
+     if(p.cfg.lv.length===1)p.cfg=baseCfg(0);
+   }
+   delete p.done[0];delete p.remember[0];
+   for(const id of Object.keys(p.review)){
+     if(id.startsWith('letters-')){
+       const alias='positions-'+id.slice(8)+'0';
+       if(byId[alias]&&!p.stars[alias])p.review[alias]=1;
+       delete p.review[id];
+     }
+   }
+ }
+ saved.soundStart=true;
+}
 let kid=saved.kids[saved.who],opt,deck=[],screen='study',back=false,draft,review=false,lastFocus='',edit=-1;
 let noticeTimer,voiceSequence=0,variant=0;
 const tr=(ar,en)=>saved.lang==='en'?en:ar, t=pair=>tr(...pair), num=n=>tr(String(n).replace(/[0-9]/g,k=>'٠١٢٣٤٥٦٧٨٩'[k]),String(n));
@@ -133,18 +152,19 @@ function study(){
  const c=deck[kid.at];if(!c)return;
  const n=kid.at+1, count=deck.length;
  const title=review?tr('للمراجعة','Review'):t(levels[c.lv]);
- const label=nameFor(c);
+ const sounds=c.lv===0;
+ const label=sounds?'':nameFor(c);
  const book=c.ex&&back&&opt.example&&opt.sound;
  const id=c.ex?c.ex[2]:c.pic;
  const coloured=back&&opt.pictures&&id&&images[id];
  const btns=[['prev',tr('السابق','Previous')],['next',n===count?tr('النهاية','Finish'):tr('التالي','Next')],['flip',back?tr('إخفاء','Hide'):tr('اقلب البطاقة','Flip card')],['speak',c.lv===12&&c.ref?tr('اسمع الشرح','Hear the tip'):tr('استمع','Listen')]];
- main.innerHTML='<section class="stage"><article class="panel">'+
+ main.innerHTML='<section class="stage'+(sounds?' sound-only':'')+'"><article class="panel">'+
  '<div class="line">'+btn('pick','<span>'+title+'</span>','link')+btn('browse','<bdi>'+num(n)+' '+tr('من','of')+' '+num(count)+'</bdi>'+icon('level'),'count link','title="'+tr('اختر بطاقة','Choose a card')+'"')+'</div>'+
  '<div class="meter"><div style="width:'+100*n/count+'%"></div></div>'+
  '<div class="front">'+(label?'<span class="tag">'+label+'</span>':'')+'<div class="printed" id="card" aria-live="polite" dir="rtl" lang="ar">'+printed(c)+'</div></div>'+
  '<div class="marks">'+btn('star',icon('star')+(kid.stars[c.id]?tr('أتقنتها','Mastered'):tr('قرأتُها','I can read it')),'master',pressed(kid.stars[c.id]))+btn('review',icon('review')+(kid.review[c.id]?tr('للمراجعة','Saved for review'):tr('أراجعها','Practise again')),'again',pressed(kid.review[c.id]))+'</div></article>'+
- btn('hint',clue(c),'hint'+(back?' open':'')+(coloured?' with-picture':''),'style="--tint:'+(coloured?coloured.theme:'#e5f0e4')+'" aria-label="'+(book?tr('استمع إلى الكلمة','Hear the word'):back?tr('إخفاء','Hide'):tr('اقلب البطاقة','Flip card'))+'"')+'</section>'+
- '<div class="actions">'+btns.map(([key,name],i)=>i===3&&!opt.sound?'':btn(key,'<span class="remote">'+(i+1)+'</span>'+icon(key)+name,'action','data-number="'+(i+1)+'"')).join('')+'</div>';
+ (sounds?'':btn('hint',clue(c),'hint'+(back?' open':'')+(coloured?' with-picture':''),'style="--tint:'+(coloured?coloured.theme:'#e5f0e4')+'" aria-label="'+(book?tr('استمع إلى الكلمة','Hear the word'):back?tr('إخفاء','Hide'):tr('اقلب البطاقة','Flip card'))+'"'))+'</section>'+
+ '<div class="actions">'+btns.map(([key,name],i)=>((sounds&&i===2)||(i===3&&!opt.sound))?'':btn(key,'<span class="remote">'+(i+1)+'</span>'+icon(key)+name,'action','data-number="'+(i+1)+'"')).join('')+'</div>';
  kid.seen[c.id]=1;
  if(!review&&kid.cfg.lv.length===1)kid.remember[c.lv]=c.id;
  save();
@@ -186,7 +206,7 @@ function custom(){
  btn('reset',tr('إعادة الضبط','Reset'))+(count?'':'<small role="status">'+tr('غيّر الاختيارات لتجد بطاقات.','Try another selection to find cards.')+'</small>')+'</div>'+
  filters('lv','المستويات','Levels',levels.map((lv,i)=>num(i+1)+' · '+t(lv)))+
  filters('ls','الحروف','Letters',letters.map(l=>'<span class="abc">'+l+'</span>'),letters)+
- '<p>'+tr('ينطبق اختيار الموضع على الأشكال والحركات القصيرة والسكون.','Position choices apply to letter positions, short vowels and sukun.')+'</p>'+
+ '<p>'+tr('ينطبق اختيار الموضع على المستويات ٢ و٣ و٥ فقط. في المستوى الأوّل يظهر حرف واحد مع حركته.','Position choices apply to levels 2, 3 and 5. Level 1 always shows one letter and one short vowel.')+'</p>'+
  btn('together',tr('الأشكال الأربعة على بطاقة واحدة','Four positions together'),'',pressed(draft.allForms))+
  (draft.allForms?'':filters('pos','موضع الحرف','Letter position',position.map(t)))+
  filters('ms','الحركات والعلامات','Vowels and marks',marks.map(t))+
@@ -340,6 +360,7 @@ function click(action){
  }
  if(k==='prev'||k==='next')return move(k==='next'?1:-1);
  if(k==='speak')return speak();
+ if((k==='flip'||k==='hint')&&c.lv===0)return;
  if(k==='hint'&&back&&c.ex&&opt.example&&opt.sound)return speak(c.ex[0]);
  if(k==='flip'||k==='hint'){back=!back;stop();}
  save();draw(action);

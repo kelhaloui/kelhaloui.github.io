@@ -2,7 +2,7 @@
 
 [Open I Read Arabic](https://kelhaloui.github.io/read/) · [My apps](https://kelhaloui.github.io/)
 
-Start with letters, then explore letter positions, short vowels, long vowels, sukun, shadda, tanween, blending, picture words, short sentences, alternate shapes and joins, Quranic words and Hafs reading signs. Select the card counter to jump to a card. Open Levels for custom and shuffled practice. The four coloured remote keys, in order, go back a card, go forward, flip, and play the audio. The matching number keys are 1 through 4.
+Start with one short sound per card (بَ، بِ، بُ). Level 1 has 84 isolated, vowelled sounds. Listen plays just the displayed sound. There are no letter names, example words, pictures or reverse sides in this activity. Then explore letter positions, vowels in different positions, long vowels, sukun, shadda, tanween, blending, picture words, short sentences, alternate shapes and joins, Quranic words and Hafs reading signs. Select the card counter to jump to a card. Open Levels for custom and shuffled practice. The four coloured remote keys, in order, go back a card, go forward, flip, and play the audio. The matching number keys are 1 through 4. Yellow or 3 has no action on Level 1.
 
 ## Reading together
 

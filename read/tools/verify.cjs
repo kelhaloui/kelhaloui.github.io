@@ -29,6 +29,17 @@ for(const text of strings)for(const face of ['naskh','hafs']){
  for(const [id] of lines)assert.ok(id&&global[face+'paths'][id],face+' '+text);
 }
 const opts={lv:[1],ls:['ب'],pos:[],ms:[],front:[],allForms:false};
+const first=choose({...opts,lv:[0],ls:[]});
+assert.equal(first.length,84);
+assert.deepEqual(first.slice(0,6).map(c=>c.text),['بَ','بِ','بُ','تَ','تِ','تُ']);
+assert.equal(new Set(first.map(c=>c.text)).size,84);
+for(const card of first) {
+ assert.match(card.text,/^[ء-ي][َُِ]$/u);
+ assert.equal(card.say,card.text);
+ assert.ok(!card.name&&!card.ex&&!card.pic&&!card.forms&&card.p==null);
+}
+assert.deepEqual(choose({...opts,lv:[0],ms:[1],allForms:true}).map(c=>c.text),['بِ']);
+assert.deepEqual(choose({...opts,lv:[0],ls:['ا']}).map(c=>c.text),['أَ','إِ','أُ']);
 assert.deepEqual(choose(opts).map(c=>c.text),['ب','بـ','ـبـ','ـب']);
 assert.equal(choose({...opts,allForms:true})[0].forms.length,4);
 assert.deepEqual(choose({...opts,lv:[3]}).map(c=>c.text),['بَا','بِي','بُو']);

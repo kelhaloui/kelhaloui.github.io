@@ -229,3 +229,13 @@ input{max-width:100%;cursor:text}
 @supports not (aspect-ratio:1){
  .art.crop{width:10em;height:10em;flex-shrink:0}
 }
+
+/* One short sound at a time, with no reverse or illustration. */
+.stage.sound-only{grid-template-columns:1fr}
+.sound-only .printed{font-size:min(39vh,37vw,500px)}
+@media(max-width:740px),(orientation:portrait){
+ .stage.sound-only .panel{height:55vh;height:clamp(300px,55svh,650px)}
+ .sound-only .printed{font-size:min(32vh,58vw)}
+ .sound-only + .actions #speak{grid-column:1/-1;background:var(--pine);color:white}
+ .sound-only + .actions #speak .icon{display:block}
+}

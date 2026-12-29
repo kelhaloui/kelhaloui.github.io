@@ -7,13 +7,13 @@ const position = [['منفصل','Alone'],['أول الكلمة','Beginning'],['�
 const vowels = ['َ','ِ','ُ'];
 const marks = [['فتحة','Fatha'],['كسرة','Kasra'],['ضمة','Damma'],['سكون','Sukun'],['شدّة','Shadda'],['تنوين الفتح','Double fatha'],['تنوين الكسر','Double kasra'],['تنوين الضم','Double damma']];
 const levels = [
- ['الحروف','Letters','ا ب ت'],['أشكال الحروف','Letter positions','بـ ـبـ ـب'],['الحركات القصيرة','Short vowels','بَ بِ بُ'],
+ ['الحركات القصيرة','Short vowels','بَ بِ بُ'],['أشكال الحروف','Letter positions','بـ ـبـ ـب'],['الحركات مع الأشكال','Vowels in different positions','بَـ ـبِـ ـبُ'],
  ['المدود','Long vowels','بَا بِي بُو'],['السكون','Sukun','أَبْ'],['الشدّة','Shadda','رَبَّ'],['التنوين','Tanween','بًا بٍ بٌ'],
  ['تركيب الحروف','Blending','مَنْ'],['الكلمات المصوّرة','Picture words','قَمَرٌ'],['جمل قصيرة','Short sentences','هَذَا بَيْتٌ'],
  ['أشكال ووصلات','Other shapes & joins','لَا'],['كلمات قرآنية','Quranic words','ٱلْفَلَقِ'],['علامات المصحف','Hafs reading signs','هَٰذَا']
 ];
 const images={};vocabulary.forEach(w=>images[w.id]=w);
-const keys = ['letters','positions','short','long','sukun','shadda','tanween','blend','words','sentences','forms','quran','signs'];
+const keys = ['sounds','positions','short','long','sukun','shadda','tanween','blend','words','sentences','forms','quran','signs'];
 const nonJoin = 'ادذرزو';
 const normal = s=>s.replace(/[أإؤئآ]/g,'ء').replace(/ٱ/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ت');
 const bases = s=>s.replace(/[\u064b-\u065f\u0670\u06d6-\u06e4\u06e7-\u06ed\u08f0-\u08f2]/g,'');
@@ -87,7 +87,6 @@ function build() {
  }
  letters.forEach((l,i)=>{
    const name=names[i], base={l,name,say:name};
-   add(0,l,{...base,text:l,ex:pictures[l]});
    const forms=position.map((_,p)=>({p,text:shape(l,p),ex:p?examples[l][p-1]:pictures[l]}));
    const note=nonJoin.includes(l)?['يتّصل بما قبله فقط، فلا يمتدّ الخطّ إلى الحرف التالي.','It joins only to the letter on its right. Look for a gap after it.']:l==='ء'?['تُكتب الهمزة وحدها أو على حرف. انظر إلى موضعها في المثال.','Hamza can stand alone or sit on a carrier. Look at the example.']:null;
    forms.forEach(f=>add(1,l+f.p,{...base,...f,note}));
@@ -96,6 +95,8 @@ function build() {
    if(l==='ا')return;
    vowels.forEach((m,v)=>{
      const a=['أَ','إِ','أُ'][v], sound=l==='ء'?a:l+m;
+     // The first activity is deliberately independent of position and picture settings.
+     add(0,l+v,{l,v,m:v,text:sound,say:sound});
      const ex=pictures[l];
      const common={l,name,ex,v,m:v};
      const forms=position.map((_,p)=>({p,text:l==='ء'?(p===2?'ـئ'+m:p===3?'ء'+m:a):shape(l,p,m),ex:p?examples[l][p-1]:ex}));
@@ -138,7 +139,7 @@ function choose(cfg){
  const {lv,ls,pos,ms,front,allForms}=cfg;
  return cards.filter(c=>{
    if(!lv.includes(c.lv)) return false;
-   if(ls.length && !ls.some(l=>c.letters.includes(l)))return false;
+   if(ls.length && !ls.some(l=>c.letters.includes(l)||(c.lv===0&&l==='ا'&&c.l==='ء')))return false;
    if(c.m!=null&&ms.length&&!ms.includes(c.m))return false;
    if(c.lead!=null&&front.length&&!front.includes(c.lead))return false;
    if(c.p!=null||c.forms) {
