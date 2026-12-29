@@ -4,12 +4,14 @@
 
 Start with one short sound per card (بَ، بِ، بُ). Level 1 has 84 isolated, vowelled sounds. Listen plays just the displayed sound. There are no letter names, example words, pictures or reverse sides in this activity. Then explore letter positions, vowels in different positions, long vowels, sukun, shadda, tanween, blending, picture words, short sentences, alternate shapes and joins, Quranic words and Hafs reading signs. Select the card counter to jump to a card. Open Levels for custom and shuffled practice. The four coloured remote keys, in order, go back a card, go forward, flip, and play the audio. The matching number keys are 1 through 4. Yellow or 3 has no action on Level 1.
 
+With the card focused, press left for the next card in Arabic or right in English. The opposite arrow goes back one card. Up opens Levels and Down reaches the controls. OK flips the card, or plays the sound on Level 1. Back hides an answer, then opens Levels. Select My apps to leave the reader.
+
 ## Reading together
 
 * Choose English or العربية in the header. Arabic is the default. The reading material remains in Arabic.
 * A star marks a card as mastered. A flag adds it to the review set. Switching readers saves separate choices and progress. This browser’s local storage holds the profiles, so a nickname is sufficient.
 * The forms can be viewed separately or together. Alif, dal, dhal, ra, zay and waw do not connect to a following letter. Some forms look alike. A shape on its own is a handwriting sample. To read a still or doubled letter, listen to the combined syllable.
-* Level 3 pairs every short vowel with its position in a real word. The isolated form occurs after a letter that breaks the join. The other forms show the start, middle or joined end of a word. All four examples are available in the combined view. Some words have no matching picture.
+* Level 3 pairs every short vowel with its position in a real word. The isolated form occurs after a letter that breaks the join. The other forms show the start, middle or joined end of a word. All four examples are available in the combined view. Flip to replace the letter with the example. Pictures appear on the reverse for 183 of the 336 Level 3 examples.
 * Audio uses an Arabic voice provided by the browser or operating system. Speed and automatic playback are optional. The voice may be unavailable or misread short combinations. Detailed sign cards speak the tip. Learn recitation with a teacher.
 * The reader caches its shell in supporting browsers and saves illustrations as they are opened. It shares illustrations, fonts and remote key helpers with the other apps on this site. Each app manages its own cache and settings.
 

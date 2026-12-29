@@ -1,5 +1,5 @@
 /* Scope /read/ only. Never change the other apps' caches. */
-const prefix='iqra-v1-', cacheName=prefix+'20261229c';
+const prefix='iqra-v1-', cacheName=prefix+'20261229d';
 const files=['./','index.html','manifest.webmanifest','style.css','book.svg','reader.js','deck.js',
  'naskh-layout.js','naskh-paths.js','hafs-layout.js','hafs-paths.js','words.js','advanced.js','examples.js',
  '/colours.js','/nunito.woff2','/quran/quran.woff2','/ayah/270/fonts/noto-naskh-arabic.woff2',

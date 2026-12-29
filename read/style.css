@@ -231,10 +231,10 @@ input{max-width:100%;cursor:text}
 }
 
 /* One short sound at a time, with no reverse or illustration. */
-.stage.sound-only{grid-template-columns:1fr}
+.stage.full-card{grid-template-columns:1fr}
 .sound-only .printed{font-size:min(39vh,37vw,500px)}
 @media(max-width:740px),(orientation:portrait){
- .stage.sound-only .panel{height:55vh;height:clamp(300px,55svh,650px)}
+ .stage.full-card .panel{height:55vh;height:clamp(300px,55svh,650px)}
  .sound-only .printed{font-size:min(32vh,58vw)}
  .sound-only + .actions #speak{grid-column:1/-1;background:var(--pine);color:white}
  .sound-only + .actions #speak .icon{display:block}
@@ -253,4 +253,20 @@ input{max-width:100%;cursor:text}
  .forms.examples>div{display:grid;min-height:0;grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-rows:auto minmax(0,1fr);gap:.22rem;border:0;background:#f6faf7;border-radius:.5rem;padding:.26rem}
  .forms.examples small,.forms.words-only .mini{grid-column:1/-1}
  .forms.examples .form,.forms.examples .mini{height:100%}
+}
+
+#card{cursor:pointer;border-radius:16px}
+#card:focus-visible{outline-offset:-4px}
+.answer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));width:100%;height:100%;gap:.3rem;font-size:1rem;padding:.25rem}
+.answer-grid>span{display:flex;align-items:center;justify-content:center;background:#f3f8f5;border-radius:.6rem;position:relative;padding:1.35rem .3rem .2rem;min-height:0;gap:.3rem}
+.answer-grid small{position:absolute;top:0;font-size:.74rem}
+.answer-grid .art,.answer-grid .art.crop{width:min(8vh,9vw);height:min(8vh,9vw);flex:none}
+.answer-grid .example{flex:1;min-width:0;height:100%;font-size:min(7vh,6vw)}
+@media(max-width:740px),(orientation:portrait){
+ .answer-grid .art,.answer-grid .art.crop{width:9vw;height:9vw}
+ .answer-grid .example{font-size:9vw}
+}
+.full-card .answer-grid .art{width:min(11vh,12vw);height:min(11vh,12vw)}
+@media(max-width:740px),(orientation:portrait){
+ .full-card .answer-grid .art{width:10vw;height:10vw}
 }

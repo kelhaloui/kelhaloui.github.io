@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id);
 const escape=s=>String(s).replace(/[<>&"']/g,t=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[t]));
 const storeKey='iqra-family-v1';
 const baseCfg=lv=>({lv:[lv],ls:[],ms:[],pos:[],front:[],allForms:false,shuffle:false});
-const defaults={font:'naskh',colour:'classic',sound:true,auto:false,slow:false,pictures:true,example:true,highlight:true,joined:'both',show:'both',long:'both',forms:'each'};
+const defaults={font:'naskh',colour:'classic',sound:true,auto:false,slow:false,pictures:true,example:true,highlight:true,joined:'both',long:'both',forms:'each'};
 function child(name=''){return {name,opts:{...defaults},stars:{},review:{},done:{},seen:{},cfg:baseCfg(0),at:0,order:[],remember:{}};}
 let saved={soundStart:true,lang:'ar',who:0,kids:[child()]}, local=true;
 try{const raw=JSON.parse(localStorage.getItem(storeKey));if(raw&&raw.kids&&raw.kids[raw.who])saved=raw;}catch(e){local=false;}
@@ -72,7 +72,7 @@ function start(cfg,resume=false){
  if(!review&&deck.length)kid.remember[deck[kid.at].lv]=deck[kid.at].id;
  kid.cfg=cfg;kid.order=[];kid.at=0;loadKid();
  if(resume&&cfg.lv.length===1&&!cfg.shuffle)kid.at=Math.max(0,deck.findIndex(x=>x.id===kid.remember[cfg.lv[0]]));
- go('study','next',true);
+ go('study','card',true);
 }
 function cfgFor(lv){const cfg=baseCfg(lv);cfg.allForms=opt.forms==='together';return cfg;}
 function childName(c,i){return escape(c.name||tr('القارئ ','Reader ')+num(i+1));}
@@ -83,7 +83,7 @@ function top(){
  '<nav>'+btn('profiles',icon('kid')+'<bdi>'+childName(kid,saved.who)+'</bdi><span class="score">'+icon('star')+num(Object.keys(kid.stars).length)+'</span>','profile')+
  btn('levels',icon('level')+tr('المستويات','Levels'))+btn('options',icon('options')+'<span>'+tr('الإعدادات','Settings')+'</span>','opts','aria-label="'+tr('الإعدادات','Settings')+'"')+
  btn('lang',tr('English','العربية'),'lang','lang="'+tr('en','ar')+'"')+'</nav>';
- $('foot').innerHTML='<a id="apps" href="/">'+icon('home')+tr('تطبيقاتي','My apps')+'</a><span>'+tr('الأسهم للتنقّل · موافق للاختيار · رجوع للعودة','Arrows to move · OK to choose · Back to return')+'</span>';
+ $('foot').innerHTML='<a id="apps" href="/">'+icon('home')+tr('تطبيقاتي','My apps')+'</a><span>'+(screen==='study'?tr('↔ البطاقات · ↑ المستويات · ↓ الخيارات · موافق '+(deck[kid.at].lv?'للقلب':opt.sound?'للاستماع':'للتالي'),'↔ Cards · ↑ Levels · ↓ Controls · OK '+(deck[kid.at].lv?'to flip':opt.sound?'to listen':'for next')):tr('الأسهم للتنقّل · موافق للاختيار · رجوع للعودة','Arrows to move · OK to choose · Back to return'))+'</span>';
 }
 const colours={'َ':'#c44032','ِ':'#1369b7','ُ':'#19804f','ْ':'#9156b4','ّ':'#b44c82','ً':'#c44032','ٍ':'#1369b7','ٌ':'#19804f','ۡ':'#9156b4','ࣰ':'#c44032','ࣱ':'#19804f','ࣲ':'#1369b7'};
 function ink(text,focus=[],long=[],hafs=false){
@@ -113,16 +113,16 @@ function sample(c){
  return ex?ink(ex[0],[ex[1]],c.lv===3?[ex[1]+1]:[]):'';
 }
 function printed(c){
- const context=(c.lv===2&&!opt.example)?'only':mode('show'),joint=mode('joined');
- const positional=c.lv===1||c.lv===2;
+ if(back&&groupWords(c))return '<span class="answer-grid">'+c.forms.map(f=>
+   '<span><small dir="auto">'+t(position[f.p])+'</small>'+(opt.pictures?picture(f.ex[2]):'')+'<span class="example">'+sample(f)+'</span></span>').join('')+'</span>';
+ const joint=mode('joined');
+ // Reveal the example in place of the target, including on saved cards.
+ if(back&&opt.example&&c.ex&&!groupWords(c))return sample(c);
  if(c.forms&&c.joint&&joint==='context')return ink(c.joint,[1]);
  if(c.forms){
    const comparison=c.joint&&joint==='both';
-   return '<div class="forms'+(comparison?' combined':positional&&context!=='only'?' examples'+(context==='context'?' words-only':''):'')+'" dir="rtl">'+c.forms.map(f=>'<div><small dir="auto">'+t(position[f.p])+'</small>'+
-   (positional&&context==='context'?'':'<div class="form">'+ink(f.text)+'</div>')+
-   (positional&&context!=='only'?'<div class="mini">'+sample(f)+'</div>':'')+'</div>').join('')+(comparison?'<div><small dir="auto">'+tr('مع الحرف السابق','Together')+'</small><div class="form">'+ink(c.joint,[1])+'</div></div>':'')+'</div>';
+   return '<div class="forms'+(comparison?' combined':'')+'" dir="rtl">'+c.forms.map(f=>'<div><small dir="auto">'+t(position[f.p])+'</small><div class="form">'+ink(f.text)+'</div></div>').join('')+(comparison?'<div><small dir="auto">'+tr('مع الحرف السابق','Together')+'</small><div class="form">'+ink(c.joint,[1])+'</div></div>':'')+'</div>';
  }
- if(positional&&context!=='only')return '<div class="pair'+(c.lv===2?' vowel-pair':'')+'">'+(context==='both'?'<div>'+ink(c.text)+'</div>':'')+'<div>'+sample(c)+'</div></div>';
  if(c.lv===3&&opt.long==='both')return '<div class="pair" dir="rtl"><div><small dir="auto">'+tr('قصير','Short')+'</small>'+ink(c.short)+'</div><div><small dir="auto">'+tr('طويل','Long')+'</small>'+ink(c.text,[],[1])+'</div></div>';
  if(c.joint&&joint!=='only')return '<div class="pair" dir="rtl">'+(joint==='both'?'<div>'+ink(c.text)+'</div>':'')+'<div>'+ink(c.joint,[1])+'</div></div>';
  const focus=c.focus||(kid.cfg.ls.length?Array.from(c.letters).map((l,i)=>kid.cfg.ls.includes(l)?i:-1):[]);
@@ -134,12 +134,12 @@ function nameFor(c){
  if(c.m!=null)return t(marks[c.m])+(c.p!=null?' · '+t(position[c.p]):'');
  return '';
 }
-function groupWords(c){return c.lv===2&&c.forms&&opt.example;}
+function groupWords(c){return (c.lv===1||c.lv===2)&&c.forms&&opt.example;}
 function clue(c){
  const word=c.ex&&c.ex[0],id=c.ex?c.ex[2]:c.pic,art=id&&opt.pictures;
  let heading=c.name||nameFor(c), note=c.note?t(c.note):'';
  if(!back)return '<img class="cover" src="book.svg" alt=""><div class="cover-title">'+tr('حَانَ دَوْرُكَ!','Your turn!')+'</div><span>'+tr('اقرأ ثم اقلب البطاقة','Read, then flip the card')+'</span>';
- if(groupWords(c))return '<span class="word-grid" dir="rtl">'+c.forms.map(f=>'<span><small dir="auto">'+t(position[f.p])+'</small><span class="example">'+sample(f)+'</span></span>').join('')+'</span>'+(opt.sound?'<span class="hear">'+icon('speak')+tr('استمع إلى الكلمات','Hear the words')+'</span>':'');
+ if(groupWords(c))return opt.sound?'<span class="hear">'+icon('speak')+tr('استمع إلى الكلمات','Hear the words')+'</span>':tr('إخفاء','Hide');
  if(!heading&&!art)heading=tr('أحسنت!','Well done!');
  if(c.lv===7&&!art)note='<div class="parts" dir="rtl">'+c.parts.map(s=>'<span>'+ink(s)+'</span>').join('')+'</div>';
  if(c.lv===3)note=tr('أَطِلِ الصَّوْتَ حَرَكَتَيْنِ.','Hold the long vowel for two beats.');
@@ -147,7 +147,6 @@ function clue(c){
  if(c.lv===5)note=tr('الشدّة حرفان، الأوّل ساكن والثاني متحرّك.','Double the letter. The first has no vowel, the second has a vowel.');
  if(c.lv===6)note=tr('نسمع نونًا ساكنة عند الوصل.','When joining, listen for a final نْ sound.');
  return (heading?'<h2 dir="auto">'+escape(heading)+'</h2>':'')+(art?picture(id):'')+
- (word&&opt.example?'<div class="example">'+sample(c)+'</div>':'')+
  (note?'<p>'+note+'</p>':'')+(c.ref?'<bdi dir="ltr" class="ref">'+escape(num(c.ref))+'</bdi>':'')+
  (word&&opt.example&&opt.sound?'<span class="hear">'+icon('speak')+tr('استمع إلى الكلمة','Hear the word')+'</span>':'');
 }
@@ -160,13 +159,14 @@ function study(){
  const book=(c.ex||groupWords(c))&&back&&opt.example&&opt.sound;
  const id=c.ex?c.ex[2]:c.pic;
  const coloured=back&&opt.pictures&&id&&images[id];
+ const fullCard=sounds||((c.lv===1||c.lv===2)&&(!back||groupWords(c)||!coloured));
  const btns=[['prev',tr('السابق','Previous')],['next',n===count?tr('النهاية','Finish'):tr('التالي','Next')],['flip',back?tr('إخفاء','Hide'):tr('اقلب البطاقة','Flip card')],['speak',c.lv===12&&c.ref?tr('اسمع الشرح','Hear the tip'):tr('استمع','Listen')]];
- main.innerHTML='<section class="stage'+(sounds?' sound-only':'')+'"><article class="panel">'+
+ main.innerHTML='<section class="stage'+(fullCard?' full-card':'')+(sounds?' sound-only':'')+'"><article class="panel">'+
  '<div class="line">'+btn('pick','<span>'+title+'</span>','link')+btn('browse','<bdi>'+num(n)+' '+tr('من','of')+' '+num(count)+'</bdi>'+icon('level'),'count link','title="'+tr('اختر بطاقة','Choose a card')+'"')+'</div>'+
  '<div class="meter"><div style="width:'+100*n/count+'%"></div></div>'+
- '<div class="front">'+(label?'<span class="tag">'+label+'</span>':'')+'<div class="printed" id="card" aria-live="polite" dir="rtl" lang="ar">'+printed(c)+'</div></div>'+
+ '<div class="front">'+(label?'<span class="tag">'+label+'</span>':'')+'<div class="printed" id="card" tabindex="0" role="button" data-act="card" aria-live="polite" dir="rtl" lang="ar">'+printed(c)+'</div></div>'+
  '<div class="marks">'+btn('star',icon('star')+(kid.stars[c.id]?tr('أتقنتها','Mastered'):tr('قرأتُها','I can read it')),'master',pressed(kid.stars[c.id]))+btn('review',icon('review')+(kid.review[c.id]?tr('للمراجعة','Saved for review'):tr('أراجعها','Practise again')),'again',pressed(kid.review[c.id]))+'</div></article>'+
- (sounds?'':btn('hint',clue(c),'hint'+(back?' open':'')+(coloured?' with-picture':''),'style="--tint:'+(coloured?coloured.theme:'#e5f0e4')+'" aria-label="'+(book?(groupWords(c)?tr('استمع إلى الكلمات','Hear the words'):tr('استمع إلى الكلمة','Hear the word')):back?tr('إخفاء','Hide'):tr('اقلب البطاقة','Flip card'))+'"'))+'</section>'+
+ (fullCard?'':btn('hint',clue(c),'hint'+(back?' open':'')+(coloured?' with-picture':''),'style="--tint:'+(coloured?coloured.theme:'#e5f0e4')+'" aria-label="'+(book?(groupWords(c)?tr('استمع إلى الكلمات','Hear the words'):tr('استمع إلى الكلمة','Hear the word')):back?tr('إخفاء','Hide'):tr('اقلب البطاقة','Flip card'))+'"'))+'</section>'+
  '<div class="actions">'+btns.map(([key,name],i)=>((sounds&&i===2)||(i===3&&!opt.sound))?'':btn(key,'<span class="remote">'+(i+1)+'</span>'+icon(key)+name,'action','data-number="'+(i+1)+'"')).join('')+'</div>';
  kid.seen[c.id]=1;
  if(!review&&kid.cfg.lv.length===1)kid.remember[c.lv]=c.id;
@@ -230,7 +230,6 @@ function options(){
  '<p>'+tr('تظهر الكلمات القرآنية وعلامات المصحف دائمًا بخط المصحف.','Quranic words and signs always use the Quranic typeface.')+'</p>'+
  pickSetting('colour','الألوان','Colours',[['plain','أسود','Black'],['classic','حركات حمراء ومدود زرقاء','Red marks, blue long vowels'],['multi','لون لكل حركة','Colour by mark']])+
  pickSetting('forms','أشكال الحروف','Letter positions',[['each','بطاقات منفصلة','Separate cards'],['together','بطاقة واحدة','One card']])+
- pickSetting('show','عرض المواضع','Position examples',common)+
  pickSetting('long','المدود','Long vowels',[['only','المدّ فقط','Long only'],['both','قصير وطويل','Short and long']])+
  pickSetting('joined','السكون والشدّة','Sukun and shadda',[common[0],['context','مع ما قبله','With preceding sound'],both,random])+
  '</article><article>'+heading('عند قلب البطاقة','On the reverse')+
@@ -298,7 +297,7 @@ function move(step){
    }
    save();return go('finish','again');
  }
- kid.at=Math.max(0,kid.at+step);back=false;go('study',step>0?'next':'prev',true);
+ kid.at=Math.max(0,kid.at+step);back=false;go('study','card',true);
 }
 let usual=0;
 function leaveReview(){if(review){kid.at=usual;loadKid();}}
@@ -306,9 +305,9 @@ function close(){
  if(screen==='custom')return go('levels','custom');
  if(screen==='editor')return go('profiles','add');
  if(screen==='study'){
-  if(back){back=false;return draw('flip');}
+  if(back){back=false;return draw('card');}
   if(review){leaveReview();return go('levels','saved');}
-  location.href='/';return;
+  return go('levels','lv-'+deck[kid.at].lv);
  }
  go('study',lastFocus||'next');
 }
@@ -318,7 +317,7 @@ function click(action){
  if(k==='close')return close();
  if(k==='browse'){sheetIndex=Math.floor(kid.at/12);return go('browse','jump-'+kid.at);}
  if(k==='later'||k==='earlier'){sheetIndex+=k==='later'?1:-1;return go('browse','jump-'+sheetIndex*12);}
- if(k==='jump'){kid.at=+a;back=false;return go('study','browse',true);}
+ if(k==='jump'){kid.at=+a;back=false;return go('study','card',true);}
  if(['profiles','levels','options','choose','pick'].includes(k)){
    const view=k==='choose'||k==='pick'?'levels':k;
    return go(view,view==='levels'?'lv-'+c.lv:'close');
@@ -330,9 +329,9 @@ function click(action){
  if(k==='saved'){
    if(!review)usual=kid.at;
    const list=Object.keys(kid.review).map(id=>byId[id]).filter(Boolean);
-   if(list.length){deck=list;review=true;kid.at=0;back=false;return go('study','next',true);}
+   if(list.length){deck=list;review=true;kid.at=0;back=false;return go('study','card',true);}
  }
- if(k==='again'){if(review){leaveReview();if(!progress(kid.review))return go('levels','custom');return click('saved');}kid.at=0;back=false;return go('study','next',true);}
+ if(k==='again'){if(review){leaveReview();if(!progress(kid.review))return go('levels','custom');return click('saved');}kid.at=0;back=false;return go('study','card',true);}
  if(k==='f'){
    let val=a==='ls'?letters[+b]:+b,list=draft[a];
    if(list.includes(val))list.splice(list.indexOf(val),1);else list.push(val);
@@ -350,7 +349,7 @@ function click(action){
    kid.at=Math.max(0,deck.findIndex(x=>x.id===old.id||(x.lv===old.lv&&x.l===old.l&&x.v===old.v&&x.lead===old.lead)));}
  }
  if(k==='test')return speak('أَقْرَأُ بِالْعَرَبِيَّةِ. بَيْتٌ. قَمَرٌ.');
- if(k==='who'){leaveReview();saved.who=+a;kid=saved.kids[saved.who];loadKid();return go('study','next');}
+ if(k==='who'){leaveReview();saved.who=+a;kid=saved.kids[saved.who];loadKid();return go('study','card');}
  if(k==='edit'||k==='add'){edit=k==='add'?-1:+a;return go('editor','name');}
  if(k==='save'){
    const name=$('name').value.trim();
@@ -362,15 +361,19 @@ function click(action){
    if(table[c.id])delete table[c.id];else{table[c.id]=1;delete other[c.id];}
  }
  if(k==='prev'||k==='next')return move(k==='next'?1:-1);
- if(k==='speak')return speak();
+ if(k==='card'){
+   if(c.lv===0)return opt.sound?speak():move(1);
+   back=!back;stop();return draw('card');
+ }
+ if(k==='speak')return speak(back&&opt.example?(groupWords(c)?c.forms.map(f=>f.ex[0]).join('، '):c.ex&&c.ex[0]):undefined);
  if((k==='flip'||k==='hint')&&c.lv===0)return;
  if(k==='hint'&&back&&groupWords(c)&&opt.sound)return speak(c.forms.map(f=>f.ex[0]).join('، '));
  if(k==='hint'&&back&&c.ex&&opt.example&&opt.sound)return speak(c.ex[0]);
  if(k==='flip'||k==='hint'){back=!back;stop();}
- save();draw(action);
+ save();draw(k==='hint'||k==='flip'?'card':action);
 }
 document.addEventListener('click',e=>{
- const el=e.target.closest('button[data-act]');if(el&&!el.disabled)click(el.dataset.act);
+ const el=e.target.closest('[data-act]');if(el&&!el.disabled)click(el.dataset.act);
 });
 document.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey)return;
@@ -379,17 +382,27 @@ document.addEventListener('keydown',e=>{
  if(e.target.tagName==='INPUT'&&e.key==='Backspace')return;
  if(key==='back'){e.preventDefault();if(!e.repeat)close();return;}
  const colour=remoteColour(e);
- if(colour>=0&&screen==='study'){e.preventDefault();if(!e.repeat)click(['prev','next','flip','speak'][colour]);return;}
+ if(colour>=0&&screen==='study'){
+   e.preventDefault();
+   if(!e.repeat){click(['prev','next','flip','speak'][colour]);if($('card'))$('card').focus();}
+   return;
+ }
  if(!key)return;
  if(key==='select'){
    e.preventDefault();if(e.repeat)return;
    if(e.target.tagName==='INPUT')click('save');
-   else if(e.target.closest('a,button'))e.target.closest('a,button').click();else if(screen==='study')click('flip');
+   else if(e.target.closest('a,button,#card'))e.target.closest('a,button,#card').click();else if(screen==='study')click('flip');
    return;
  }
  if(!['left','right','up','down'].includes(key))return;
  e.preventDefault();
- const nodes=Array.from(document.querySelectorAll('button:not(:disabled),a,input')).filter(x=>x.offsetWidth>0);
+ if(screen==='study'&&key==='up'&&['star','review'].includes(document.activeElement.id))return $('card').focus();
+ if(screen==='study'&&document.activeElement===$('card')){
+   if(key==='up')return click('levels');
+   if(key==='down')return $('star').focus();
+   return move((key==='left'?1:-1)*tr(1,-1));
+ }
+ const nodes=Array.from(document.querySelectorAll('button:not(:disabled),a,input,#card')).filter(x=>x.offsetWidth>0);
  const current=nodes.indexOf(document.activeElement);
  if(current<0){($('next')||$('close')||nodes[0]).focus();return;}
  const rects=nodes.map(x=>x.getBoundingClientRect());
@@ -404,6 +417,6 @@ main.addEventListener('touchend',e=>{
  if(Math.abs(dx)>65&&Math.abs(dx)>2*Math.abs(dy))move((dx>0?1:-1)*tr(1,-1));touch=null;
 },{passive:true});
 window.addEventListener('pagehide',stop);
-loadKid();draw();
+loadKid();draw('card');
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});
 })();
