@@ -14,10 +14,11 @@
     tester.hidden=false;
     done.focus();
   }
-  function closeCheck() { tester.hidden=true; pick(selected,true); }
+  function closeCheck() { tester.hidden=true; help.focus(); }
   help.addEventListener('click',check);
   done.addEventListener('click',closeCheck);
   help.addEventListener('focus',function(){tiles[selected].classList.remove('active');});
+  help.addEventListener('mousemove',function(){if(document.activeElement!==help)help.focus();});
   function pick(n, focus) {
     selected = (n + tiles.length) % tiles.length;
     for (var j = 0; j < tiles.length; j++) {
@@ -43,7 +44,7 @@
   function bind(link, index) {
     link.addEventListener('focus', function () { pick(index, false); });
     link.addEventListener('mousemove', function () {
-      if (index !== selected) pick(index,true);
+      if (document.activeElement !== link) pick(index,true);
     });
     link.addEventListener('click', function () {
       try { sessionStorage.setItem(storeKey, link.id); } catch(e) {}
@@ -53,10 +54,14 @@
   document.addEventListener('keydown', function (e) {
     if (e.metaKey || e.altKey || e.ctrlKey || e.shiftKey) return;
     var k = e.key || '', n = e.which || e.keyCode;
+    // The TV owns pointer movement and native click / Enter activation.
+    if ((n>=37 && n<=40) || /^(Arrow)?(Left|Right|Up|Down)$/.test(k)) return;
     var colour = window.remoteColour(e);
     if (!tester.hidden) {
       if (k==='Tab' || n===9) {e.preventDefault();done.focus();return;}
-      if (k==='Escape'||n===8||n===27||n===13||n===461||n===10009||k==='GoBack'||k==='Enter'||k==='Back'||k==='BrowserBack'||k==='Select'||k==='OK'||k==='Return') {
+      if (k==='Enter' && document.activeElement===done) {if(e.repeat)e.preventDefault();return;}
+      if (k==='Escape'||n===8||n===27||n===461||n===10009||k==='GoBack'||k==='Back'||k==='BrowserBack'||
+          (document.activeElement===done && (k==='Select'||k==='OK'||k==='Return'||n===13))) {
         e.preventDefault(); if(!e.repeat)closeCheck(); return;
       }
       if (colour!==-1) {
@@ -74,25 +79,13 @@
       }
       return;
     }
-    if(k==='5'||n===53||n===101){e.preventDefault();if(!e.repeat)check();return;}
-    if(k==='6'||n===54||n===102||e.code==='Digit6'||e.code==='Numpad6'){
+    if(k==='5'||n===53||n===101||e.code==='Digit5'||e.code==='Numpad5'){
       var qisas=document.getElementById('qisas');
       if(qisas){e.preventDefault();if(!e.repeat)qisas.click();}
       return;
     }
-    var atHelp=document.activeElement===help;
-    var portrait=window.innerWidth<=660 || window.innerWidth<window.innerHeight;
-    if((n===40||k==='ArrowDown'||k==='Down') && (!portrait || selected===tiles.length-1) && !atHelp){
-      e.preventDefault();help.focus();return;
-    }
-    var prev = k === 'ArrowLeft' || k === 'Left' || k === 'ArrowUp' || k === 'Up' || n === 37 || n === 38;
-    var next = k === 'ArrowRight' || k === 'Right' || k === 'ArrowDown' || k === 'Down' || n === 39 || n === 40;
-    if (prev || next) {
-      e.preventDefault();
-      pick(atHelp ? selected : selected + (prev ? -1 : 1), true);
-    } else if (n === 13 || n === 32 || k === 'Enter' || k === 'Return' || k === 'OK' || k === 'Select') {
-      e.preventDefault();
-      if (!e.repeat) (atHelp?help:tiles[selected]).click();
+    if(k==='6'||n===54||n===102||e.code==='Digit6'||e.code==='Numpad6'){
+      e.preventDefault();if(!e.repeat)check();
     }
   }, true);
 

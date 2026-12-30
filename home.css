@@ -27,7 +27,7 @@ p{font-size:1.01em;color:#d9e0ef;margin-top:.3em;font-weight:600}
 footer{margin:2.15em 0 0;color:#c4cfe3;font-weight:700;font-size:.95em;line-height:1;flex-wrap:wrap}
 footer>div+div{margin-left:1.75em}
 kbd{display:flex;align-items:center;justify-content:center;height:1.87em;min-width:1.87em;border-radius:.5em;box-shadow:inset 0 -2px 0 #ffffff20;border:1px solid #ffffff50;background:#ffffff0a;color:#eef2fd;font:900 .94em/1 Nunito,Arial,sans-serif;letter-spacing:.02em;padding:0 .35em}
-kbd+kbd{margin-left:.25em}kbd svg{height:1.18em;width:1.18em;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}kbd+span{margin-left:.59em}
+kbd+span{margin-left:.59em}
 button{background:#ffffff0a;color:#eff4ff;border:1px solid #ffffff39;border-radius:1.4em;font:inherit;cursor:pointer;padding:.66em 1.05em}
 button:hover{background:#ffffff17}
 #remote{margin-left:auto}
@@ -71,9 +71,11 @@ body[data-app=reading]::before{background:radial-gradient(ellipse at 93% 64%,rgb
 .oasis{background:linear-gradient(125deg,#173f60,#15324d);--glow:#ffbc5360}
 body[data-app=qisas]::before{background:radial-gradient(ellipse at 95% 60%,#d393322c,transparent 56%)}
 #qisas img{object-position:left center}
-#qisas h2{display:flex;align-items:center;letter-spacing:0}
+.tile h2{display:flex;align-items:center}
+#qisas h2{letter-spacing:0}
 #qisas h2 span[dir]{font:700 1.32em/1.14 Naskh,serif}
-#qisas .six{font:900 .78em/1 Nunito,sans-serif;display:inline-flex;align-items:center;justify-content:center;flex:none;background:#ffcf64;color:#193451;width:1.42em;height:1.42em;border-radius:.44em;margin-right:.55em}
+.tile .dot,#qisas .keynum{font:900 .78em/1 Nunito,sans-serif;display:inline-flex;align-items:center;justify-content:center;flex:none;color:#081926;width:1.42em;height:1.42em;margin-right:.55em}
+#qisas .keynum{background:#ffcf64;border-radius:.44em}
 #qisas p{font:700 1.05em/1.25 Naskh,serif;text-align:left;letter-spacing:0}
 @media(orientation:landscape) and (min-width:661px){
  nav{gap:1.13em}.title{padding:.97em .74em 1em}
