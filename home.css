@@ -82,3 +82,17 @@ body[data-app=qisas]::before{background:radial-gradient(ellipse at 95% 60%,#d393
  h2{font-size:1.13em}.tile p{font-size:.82em}
  #reading p{font-size:1.08em}
 }
+
+.lagoon{background:linear-gradient(135deg,#084c65,#193752);--glow:#38def558}
+#wonder .keynum{font:900 .78em/1 Nunito,sans-serif;display:inline-flex;align-items:center;justify-content:center;flex:none;color:#081926;width:1.42em;height:1.42em;margin-right:.55em;background:#7de7ff;border-radius:.44em}
+body[data-app=wonder]::before{background:radial-gradient(ellipse at 89% 77%,#31caea42,transparent 54%)}
+@media(orientation:landscape) and (min-width:661px){
+ main{width:88%;max-width:151vh;font-size:1.92vh;padding:3vh 0}
+ header{margin-bottom:1.6em}footer{margin-top:1.7em}
+ nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:1.38em}
+ .picture{padding-bottom:0;height:21.6vh}
+ .title{padding:.78em 1.2em 1em}
+ h2{font-size:1.36em}.tile p{font-size:.96em}
+ #reading p{font-size:1.19em}
+ #qisas p{font-size:1.15em}
+}

@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#0c1223">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex,nofollow">
-  <meta name="description" content="Choose Arabic Flashcards, The Star Journey, Aerial TV, I Read Arabic or قصص النبيين.">
+  <meta name="description" content="Choose Arabic Flashcards, The Star Journey, Aerial TV, I Read Arabic, قصص النبيين or Wonder Island.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'">
   <title>My apps</title>
   <link rel="icon" type="image/svg+xml" href="home.svg">
-  <link rel="stylesheet" href="home.css?v=6">
+  <link rel="stylesheet" href="home.css?v=7">
   <script defer src="colours.js"></script>
-  <script defer src="home.js?v=6"></script>
+  <script defer src="home.js?v=7"></script>
 </head>
 <body>
 <main>
@@ -41,11 +41,15 @@
       <div class="picture"><img width="640" height="416" src="/qisas/sky.jpg?v=1.2.0" alt=""></div>
       <div class="title"><h2><span class="keynum" aria-hidden="true">5</span><span dir="rtl">قَصَصُ النَّبِيِّينَ</span></h2><p dir="rtl">12 قِصَّةً · 139 فَصْلًا</p></div>
     </a>
+    <a id="wonder" href="/wonder-island/?v=1.0.0" class="tile lagoon" aria-keyshortcuts="6" title="Wonder Island · 6">
+      <div class="picture"><img width="640" height="416" src="/wonder-island/art/tile.jpg?v=1.0.0" alt=""></div>
+      <div class="title"><h2><span class="keynum" aria-hidden="true">6</span>Wonder Island</h2><p>Maths adventures · Ages 3–6</p></div>
+    </a>
   </nav>
   <footer aria-label="Remote controls">
-    <div><kbd>1–5</kbd><span>Open an app</span></div>
+    <div><kbd>1–6</kbd><span>Open an app</span></div>
     <div><kbd>OK</kbd><span>Select with pointer</span></div>
-    <button id="remote" aria-keyshortcuts="6" title="Check remote · 6" type="button"><kbd>6</kbd><span>Check remote</span></button>
+    <button id="remote" aria-keyshortcuts="7" title="Check remote · 7" type="button"><kbd>7</kbd><span>Check remote</span></button>
   </footer>
   <div id="tester" role="dialog" aria-modal="true" aria-labelledby="check" hidden>
     <section class="panel">
@@ -53,7 +57,7 @@
       <p>Press the four coloured buttons on your remote. A tick means the browser passed that button to the page.</p>
       <div class="keys"><span><b class="dot red"></b>Red</span><span><b class="dot green"></b>Green</span><span><b class="dot yellow"></b>Yellow</span><span><b class="dot"></b>Blue</span></div>
       <p id="result" role="status">Waiting for a button…</p>
-      <p>If the colours do not work, use 1 for red, 2 for green, 3 for yellow and 4 for blue. From the app menu, press 5 for <bdi lang="ar">قصص النبيين</bdi> or 6 to check the remote.</p>
+      <p>If the colours do not work, use 1 for red, 2 for green, 3 for yellow and 4 for blue. From the app menu, press 5 for <bdi lang="ar">قصص النبيين</bdi>, 6 for Wonder Island or 7 to check the remote.</p>
       <button type="button" id="done">OK · Done</button>
     </section>
   </div>

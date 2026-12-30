@@ -85,6 +85,11 @@
       return;
     }
     if(k==='6'||n===54||n===102||e.code==='Digit6'||e.code==='Numpad6'){
+      var wonder=document.getElementById('wonder');
+      if(wonder){e.preventDefault();if(!e.repeat)wonder.click();}
+      return;
+    }
+    if(k==='7'||n===55||n===103||e.code==='Digit7'||e.code==='Numpad7'){
       e.preventDefault();if(!e.repeat)check();
     }
   }, true);
