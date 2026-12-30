@@ -67,3 +67,27 @@ assert.equal(choose({...opts,lv:[2],pos:[2],ms:[0]})[0].text,'ـبَـ');
 assert.ok(advanced.every(c=>c.title[0]&&c.note[1]));
 for(const sign of ['ً','ٌ','ٍ','ࣰ','ࣱ','ࣲ','ۢ','ۭ','ۥ','ۦ','۟','۠'])assert.ok(advanced.some(c=>c.text.includes(sign)),sign);
 console.log(cards.length+' unique cards and variants, '+strings.size+' strings in each script. All passed.');
+
+// Check all letter prompts before publishing. Common keys share a single clip.
+global.self=global;
+require('../version.js');
+const fs=require('node:fs'),path=require('node:path');
+const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
+const html=read('index.html'),sw=read('sw.js');
+assert.match(READ_VERSION,/^\d+\.\d+\.\d+$/);
+assert.ok(sw.includes('version.js?v='+READ_VERSION));
+assert.ok(html.includes("media-src 'self' data:"));
+for(const bank of ['short','names','long']){
+ const file='audio/'+bank+'.js';
+ assert.ok(html.includes(file+'?v='+READ_VERSION)&&sw.includes("'"+file+"'"),file);
+ require('../'+file);
+}
+const targets=new Set(cards.filter(c=>c.lv<=3).map(c=>c.say));
+assert.equal(targets.size,197);
+for(const text of targets){
+ const raw=ReadClips[text];
+ assert.ok(raw,text+' missing audio');
+ const data=Buffer.from(raw,'base64');
+ assert.ok(data.length>850&&data.toString('ascii',0,3)==='ID3',text);
+}
+console.log('Read '+READ_VERSION+' • '+targets.size+' built-in readings verified.');

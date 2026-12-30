@@ -270,3 +270,24 @@ input{max-width:100%;cursor:text}
 @media(max-width:740px),(orientation:portrait){
  .full-card .answer-grid .art{width:10vw;height:10vw}
 }
+
+/* Keep the target visible above the meter without adding a remote stop. */
+.line.has-letter{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:.45em}
+.has-letter #pick{justify-self:start;text-align:start}
+.has-letter #browse{justify-self:end;white-space:nowrap}
+.current-letter{display:flex;align-items:center;gap:.54em;color:var(--sub);font-size:.86em}
+.letter-symbol{display:flex;align-items:center;justify-content:center;width:1.55em;height:1.24em;padding:.13em .19em;background:#e5f3ed;border-radius:.35em;font-size:1.87em}
+@media(max-width:740px),(orientation:portrait){
+ .line.has-letter{display:flex;gap:.38em}
+ .current-letter>span:first-child{display:none}
+ .has-letter #pick{font-size:.9em}
+ .letter-symbol{flex:none}
+}
+.version{font:700 .95em Nunito,sans-serif;color:var(--sub)}
+button.current-letter{border:0;background:transparent;padding:0 .3em;min-height:0}
+.listen-name{display:flex;align-items:center;gap:.12em;font-size:.9em;color:var(--pine)}
+.listen-name .icon{width:1em;height:1em}
+@media(max-width:740px),(orientation:portrait){
+ .current-letter .listen-name{display:none}
+ button.current-letter{padding:0}
+}

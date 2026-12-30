@@ -83,7 +83,7 @@ function top(){
  '<nav>'+btn('profiles',icon('kid')+'<bdi>'+childName(kid,saved.who)+'</bdi><span class="score">'+icon('star')+num(Object.keys(kid.stars).length)+'</span>','profile')+
  btn('levels',icon('level')+tr('المستويات','Levels'))+btn('options',icon('options')+'<span>'+tr('الإعدادات','Settings')+'</span>','opts','aria-label="'+tr('الإعدادات','Settings')+'"')+
  btn('lang',tr('English','العربية'),'lang','lang="'+tr('en','ar')+'"')+'</nav>';
- $('foot').innerHTML='<a id="apps" href="/">'+icon('home')+tr('تطبيقاتي','My apps')+'</a><span>'+(screen==='study'?tr('↔ البطاقات · ↑ المستويات · ↓ الخيارات · موافق '+(deck[kid.at].lv?'للقلب':opt.sound?'للاستماع':'للتالي'),'↔ Cards · ↑ Levels · ↓ Controls · OK '+(deck[kid.at].lv?'to flip':opt.sound?'to listen':'for next')):tr('الأسهم للتنقّل · موافق للاختيار · رجوع للعودة','Arrows to move · OK to choose · Back to return'))+'</span>';
+ $('foot').innerHTML='<a id="apps" href="/">'+icon('home')+tr('تطبيقاتي','My apps')+'</a><span>'+(screen==='study'?tr('↔ البطاقات · ↑ المستويات · ↓ الخيارات · موافق '+(deck[kid.at].lv?'للقلب':opt.sound?'للاستماع':'للتالي'),'↔ Cards · ↑ Levels · ↓ Controls · OK '+(deck[kid.at].lv?'to flip':opt.sound?'to listen':'for next')):tr('الأسهم للتنقّل · موافق للاختيار · رجوع للعودة','Arrows to move · OK to choose · Back to return'))+'</span><bdi class="version" dir="ltr">v'+READ_VERSION+'</bdi>';
 }
 const colours={'َ':'#c44032','ِ':'#1369b7','ُ':'#19804f','ْ':'#9156b4','ّ':'#b44c82','ً':'#c44032','ٍ':'#1369b7','ٌ':'#19804f','ۡ':'#9156b4','ࣰ':'#c44032','ࣱ':'#19804f','ࣲ':'#1369b7'};
 function ink(text,focus=[],long=[],hafs=false){
@@ -150,10 +150,23 @@ function clue(c){
  (note?'<p>'+note+'</p>':'')+(c.ref?'<bdi dir="ltr" class="ref">'+escape(num(c.ref))+'</bdi>':'')+
  (word&&opt.example&&opt.sound?'<span class="hear">'+icon('speak')+tr('استمع إلى الكلمة','Hear the word')+'</span>':'');
 }
+function baseLetter(c){
+ // Keep the base letter in the header as its shape changes or the card flips.
+ const selected=kid.cfg.ls;
+ return c.l||(!c.focus&&selected.length===1&&c.letters.includes(selected[0])?selected[0]:'');
+}
+function currentLetter(c){
+ const l=baseLetter(c);
+ if(!l)return '';
+ const name=Learn.names[letters.indexOf(l)];
+ const symbol='<span>'+tr('الحرف','Letter')+'</span><span class="letter-symbol" dir="rtl" lang="ar" role="img" aria-label="'+escape(name)+'">'+ink(l)+'</span>';
+ return opt.sound?btn('letter',symbol+'<span class="listen-name">'+icon('speak')+'<bdi>5</bdi></span>','current-letter','aria-label="'+tr('استمع لاسم الحرف','Hear letter name')+' '+escape(name)+'" aria-keyshortcuts="5"'):'<span class="current-letter">'+symbol+'</span>';
+}
 function study(){
  const c=deck[kid.at];if(!c)return;
  const n=kid.at+1, count=deck.length;
  const title=review?tr('للمراجعة','Review'):t(levels[c.lv]);
+ const letter=currentLetter(c);
  const sounds=c.lv===0;
  const label=sounds?'':nameFor(c);
  const book=(c.ex||groupWords(c))&&back&&opt.example&&opt.sound;
@@ -162,7 +175,7 @@ function study(){
  const fullCard=sounds||((c.lv===1||c.lv===2)&&(!back||groupWords(c)||!coloured));
  const btns=[['prev',tr('السابق','Previous')],['next',n===count?tr('النهاية','Finish'):tr('التالي','Next')],['flip',back?tr('إخفاء','Hide'):tr('اقلب البطاقة','Flip card')],['speak',c.lv===12&&c.ref?tr('اسمع الشرح','Hear the tip'):tr('استمع','Listen')]];
  main.innerHTML='<section class="stage'+(fullCard?' full-card':'')+(sounds?' sound-only':'')+'"><article class="panel">'+
- '<div class="line">'+btn('pick','<span>'+title+'</span>','link')+btn('browse','<bdi>'+num(n)+' '+tr('من','of')+' '+num(count)+'</bdi>'+icon('level'),'count link','title="'+tr('اختر بطاقة','Choose a card')+'"')+'</div>'+
+ '<div class="line'+(letter?' has-letter':'')+'">'+btn('pick','<span>'+title+'</span>','link')+letter+btn('browse','<bdi>'+num(n)+' '+tr('من','of')+' '+num(count)+'</bdi>'+icon('level'),'count link','title="'+tr('اختر بطاقة','Choose a card')+'"')+'</div>'+
  '<div class="meter"><div style="width:'+100*n/count+'%"></div></div>'+
  '<div class="front">'+(label?'<span class="tag">'+label+'</span>':'')+'<div class="printed" id="card" tabindex="0" role="button" data-act="card" aria-live="polite" dir="rtl" lang="ar">'+printed(c)+'</div></div>'+
  '<div class="marks">'+btn('star',icon('star')+(kid.stars[c.id]?tr('أتقنتها','Mastered'):tr('قرأتُها','I can read it')),'master',pressed(kid.stars[c.id]))+btn('review',icon('review')+(kid.review[c.id]?tr('للمراجعة','Saved for review'):tr('أراجعها','Practise again')),'again',pressed(kid.review[c.id]))+'</div></article>'+
@@ -238,7 +251,7 @@ function options(){
  heading('الاستماع','Audio')+
  toggle('sound','تفعيل الصوت','Enable audio')+
  (opt.sound?toggle('auto','تشغيل تلقائي','Play each new card')+toggle('slow','قراءة بطيئة','Read slowly')+btn('test',icon('speak')+tr('تجربة الصوت','Test voice')):'')+
- '<p>'+tr('نستخدم الصوت العربي المتاح على الجهاز. راجع النطق مع معلّم، فالصوت الآلي قد يخطئ خاصةً في الحركات المفردة. في علامات المصحف يُقرأ الشرح للتعلّم.','Uses an Arabic device voice. Check the pronunciation with a teacher, especially for single sounds. Sign cards read the explanation aloud.')+'</p>'+
+ '<p>'+tr('في المستويات من ١ إلى ٤، اضغط الزر الأزرق أو ٤ لسماع البطاقة، و٥ لسماع اسم الحرف. أصوات الحروف مسجّلة بصوت آلي. تعتمد كلمات الأمثلة والدروس التالية على الصوت العربي في الجهاز.','Press blue or 4 to listen and 5 for the letter name. Levels 1–4 include synthetic recordings of the letter sounds. Example words and later lessons use an Arabic voice on the device.')+'</p>'+
  '<p>'+tr('تُحفَظ الخيارات والنجوم لكل قارئ في هذا المتصفح.','Each reader’s choices and stars are saved in this browser.')+'</p></article></div>');
 }
 function profiles(){
@@ -274,20 +287,67 @@ function go(view,focus,autoplay){
  if($(focus)&&$(focus).getBoundingClientRect().bottom>innerHeight&&view!=='study')$(focus).scrollIntoView({block:'nearest'});
  if(autoplay&&opt.auto&&opt.sound)speak();
 }
-function stop(){voiceSequence++;if(window.speechSynthesis)window.speechSynthesis.cancel();}
+// Keep a single media element unlocked by the remote. Drop pending clips on
+// navigation so the previous letter never continues into the next exercise.
+let player=null,delay=0;
+function stop(){
+ voiceSequence++;
+ clearTimeout(delay);
+ if(player){player.onended=player.onerror=null;player.pause();}
+ if(window.speechSynthesis)window.speechSynthesis.cancel();
+}
+function hearName(){
+ const l=baseLetter(deck[kid.at]);
+ if(l&&opt.sound)speak(Learn.names[letters.indexOf(l)]);
+}
 function speak(words){
  if(!opt.sound)return;
  stop();
- const token=voiceSequence, engine=window.speechSynthesis;
- const noVoice=()=>floatNotice(tr('تعذّر تشغيل الصوت. تحقّق من وجود صوت عربي على الجهاز.','Audio unavailable. Check for an Arabic voice on this device.'));
- if(!engine||!window.SpeechSynthesisUtterance)return noVoice();
- const c=deck[kid.at], voices=engine.getVoices(), voice=voices.find(v=>/^ar[-_]SA/i.test(v.lang))||voices.find(v=>/^ar\b/i.test(v.lang));
- if(voices.length&&!voice)return noVoice();
+ const token=voiceSequence,c=deck[kid.at];
  const text=words||(c.short&&opt.long==='both'?c.short+'، '+c.say:c.say);
- const phrase=new SpeechSynthesisUtterance(text);
- phrase.lang=voice?voice.lang:'ar-SA';if(voice)phrase.voice=voice;phrase.rate=opt.slow ? .62 : .9;
- phrase.onerror=()=>{if(token===voiceSequence)noVoice();};
- try{engine.speak(phrase);}catch(e){noVoice();}
+ const clips=window.ReadClips||{},queue=text.split('، ');
+ function noVoice(){
+   if(token!==voiceSequence)return;
+   const l=baseLetter(c);
+   floatNotice(l?tr('تعذّر تشغيل هذا النص. اضغط ٥ لسماع اسم الحرف.','This reading is unavailable. Press 5 for the letter name.'):
+     tr('تعذّر تشغيل الصوت. تحقّق من وجود صوت عربي على الجهاز.','Audio unavailable. Check for an Arabic voice on this device.'));
+ }
+ function device(){
+   if(token!==voiceSequence)return;
+   const engine=window.speechSynthesis;
+   if(!engine||!window.SpeechSynthesisUtterance)return noVoice();
+   try{
+     const voices=engine.getVoices(),voice=voices.find(v=>/^ar[-_]SA/i.test(v.lang))||voices.find(v=>/^ar\b/i.test(v.lang));
+     if(voices.length&&!voice)return noVoice();
+     const phrase=new SpeechSynthesisUtterance(text);
+     phrase.lang=voice?voice.lang:'ar-SA';if(voice)phrase.voice=voice;phrase.rate=opt.slow ? .62 : .9;
+     phrase.onerror=noVoice;
+     engine.speak(phrase);
+   }catch(e){noVoice();}
+ }
+ if(!window.Audio||!queue.every(word=>clips[word]))return device();
+ let failed=false;
+ function fallback(){
+   if(failed||token!==voiceSequence)return;
+   failed=true;
+   if(player){player.onended=player.onerror=null;player.pause();}
+   device();
+ }
+ function play(i){
+   if(token!==voiceSequence||failed)return;
+   try{
+     if(!player)player=new Audio();
+     player.onerror=fallback;
+     player.onended=()=>{
+       if(token===voiceSequence&&i+1<queue.length)delay=setTimeout(()=>play(i+1),250);
+     };
+     player.src='data:audio/mpeg;base64,'+clips[queue[i]];
+     try{player.playbackRate=opt.slow ? .77 : 1;}catch(e){}
+     const result=player.play();
+     if(result&&result.catch)result.catch(fallback);
+   }catch(e){fallback();}
+ }
+ play(0);
 }
 function move(step){
  if(kid.at+step>=deck.length){
@@ -305,7 +365,7 @@ function close(){
  if(screen==='custom')return go('levels','custom');
  if(screen==='editor')return go('profiles','add');
  if(screen==='study'){
-  if(back){back=false;return draw('card');}
+  if(back){stop();back=false;return draw('card');}
   if(review){leaveReview();return go('levels','saved');}
   return go('levels','lv-'+deck[kid.at].lv);
  }
@@ -348,7 +408,8 @@ function click(action){
    if(a==='forms'){leaveReview();const old=deck[kid.at];kid.cfg.allForms=b==='together';kid.cfg.pos=[];kid.order=[];loadKid();
    kid.at=Math.max(0,deck.findIndex(x=>x.id===old.id||(x.lv===old.lv&&x.l===old.l&&x.v===old.v&&x.lead===old.lead)));}
  }
- if(k==='test')return speak('أَقْرَأُ بِالْعَرَبِيَّةِ. بَيْتٌ. قَمَرٌ.');
+ if(k==='test')return speak('بَ، بِ، بُ');
+ if(k==='letter')return hearName();
  if(k==='who'){leaveReview();saved.who=+a;kid=saved.kids[saved.who];loadKid();return go('study','card');}
  if(k==='edit'||k==='add'){edit=k==='add'?-1:+a;return go('editor','name');}
  if(k==='save'){
@@ -377,6 +438,9 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey)return;
+ if(screen==='study'&&e.target.tagName!=='INPUT'&&(e.key==='5'||e.keyCode===53||e.keyCode===101||e.code==='Digit5'||e.code==='Numpad5')){
+   e.preventDefault();if(!e.repeat)hearName();return;
+ }
  const key=LittleAyahRemote.keyForEvent(e);
  if(e.target.tagName==='INPUT'&&key!=='back'&&key!=='select'&&key!=='down'&&key!=='up')return;
  if(e.target.tagName==='INPUT'&&e.key==='Backspace')return;
@@ -418,5 +482,5 @@ main.addEventListener('touchend',e=>{
 },{passive:true});
 window.addEventListener('pagehide',stop);
 loadKid();draw('card');
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>{});
 })();
