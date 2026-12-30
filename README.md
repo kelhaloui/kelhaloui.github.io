@@ -8,7 +8,7 @@ Use the arrows and OK on a TV remote, click a tile or tap it on a phone. The men
 |---|---|---|
 | Red | 1 | [Arabic Flashcards](https://kelhaloui.github.io/ayah/270/) |
 | Green | 2 | [The Star Journey](https://kelhaloui.github.io/quran/) |
-| Yellow | 3 | [Aerial TV](https://kelhaloui.github.io/aerial-tv/) |
+| Yellow | 3 | [Aerial TV](https://kelhaloui.github.io/aerial-tv/?v=1.2.0) · [v1.2.0 source](https://github.com/kelhaloui/aerial-tv/tree/a17ef1fd937c21b1b2f9e5e683109ca8c748e5e7) |
 | Blue | 4 | [I Read Arabic](https://kelhaloui.github.io/read/) |
 | Down then OK | 5 | Check remote |
 
