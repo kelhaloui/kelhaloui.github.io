@@ -1,5 +1,14 @@
 # Read release history
 
+## 1.2.1 · 30 December 2026
+
+- Tuned 66 synthetic readings, including doubled و and ي, vowel lengths and the silent alif in آمَنُوا. The written exercises are unchanged.
+- Added a Blob URL player for browsers with limited media support. Grouped MP3s now use Web Audio first. Playback waits for the audio output to wake on the first press and switches to a backup if the player stalls.
+
+## 1.2.0 · 30 December 2026
+
+- Direct MP3 playback for 197 sounds and names with a Web Audio fallback. Added 1,239 synthetic prompts covering examples and later lessons without device speech.
+
 ## 1.1.1 · 30 December 2026
 
 - Both languages use 0–9 for card counts, levels, progress, references, reader numbers and remote instructions. Arabic retains its right-to-left layout.

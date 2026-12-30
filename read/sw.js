@@ -1,7 +1,7 @@
 /* Scope /read/ only. Never change the other apps' caches. */
-importScripts('./version.js?v=1.1.1');
+importScripts('./version.js?v=1.2.1');
 const prefix='iqra-v1-', cacheName=prefix+READ_VERSION;
-const files=['./','version.js','audio/short.js','audio/names.js','audio/long.js','index.html','manifest.webmanifest','style.css','book.svg','reader.js','deck.js',
+const files=['./','version.js','audio/map.js','audio/short.js','audio/names.js','audio/long.js','index.html','manifest.webmanifest','style.css','book.svg','reader.js','deck.js',
  'naskh-layout.js','naskh-paths.js','hafs-layout.js','hafs-paths.js','words.js','advanced.js','examples.js',
  '/colours.js','/nunito.woff2','/quran/quran.woff2','/ayah/270/fonts/noto-naskh-arabic.woff2',
  '/ayah/270/assets/icon.svg','/ayah/270/remote.js'];
@@ -19,11 +19,12 @@ self.addEventListener('fetch',e=>{
  const req=e.request,u=new URL(req.url);
  if(req.method!=='GET'||u.origin!==location.origin)return;
  const key=u.origin+u.pathname,art=u.pathname.startsWith('/ayah/270/assets/');
- if(!art&&!urls.includes(key))return;
+ const bank=/^\/read\/audio\/b\d+\.json$/.test(u.pathname);
+ if(!bank&&!art&&!urls.includes(key))return;
  e.respondWith((async()=>{
    const c=await caches.open(cacheName);
    const stored=await c.match(key);
-   if(art&&stored)return stored;
+   if((art||bank)&&stored)return stored;
    try{
      const r=await fetch(req);
      if(r.ok&&!r.redirected)await c.put(key,r.clone()).catch(()=>{});
