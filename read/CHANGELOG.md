@@ -1,5 +1,9 @@
 # Read release history
 
+## 1.1.1 · 30 December 2026
+
+- Both languages use 0–9 for card counts, levels, progress, references, reader numbers and remote instructions. Arabic retains its right-to-left layout.
+
 ## 1.1.0 · 30 December 2026
 
 - The header shows the current base letter in Arabic, including when the example replaces the prompt. Press 5 or choose the letter to hear its name.

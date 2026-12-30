@@ -30,7 +30,7 @@ if(!saved.soundStart){
 }
 let kid=saved.kids[saved.who],opt,deck=[],screen='study',back=false,draft,review=false,lastFocus='',edit=-1;
 let noticeTimer,voiceSequence=0,variant=0;
-const tr=(ar,en)=>saved.lang==='en'?en:ar, t=pair=>tr(...pair), num=n=>tr(String(n).replace(/[0-9]/g,k=>'٠١٢٣٤٥٦٧٨٩'[k]),String(n));
+const tr=(ar,en)=>saved.lang==='en'?en:ar, t=pair=>tr(...pair), num=String;
 const main=$('main');
 const icons={
  home:'M3 10 12 3l9 7v10h-6v-6H9v6H3Z', kid:'M4 21v-2a8 6 0 0 1 16 0v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
@@ -222,7 +222,7 @@ function custom(){
  btn('reset',tr('إعادة الضبط','Reset'))+(count?'':'<small role="status">'+tr('غيّر الاختيارات لتجد بطاقات.','Try another selection to find cards.')+'</small>')+'</div>'+
  filters('lv','المستويات','Levels',levels.map((lv,i)=>num(i+1)+' · '+t(lv)))+
  filters('ls','الحروف','Letters',letters.map(l=>'<span class="abc">'+l+'</span>'),letters)+
- '<p>'+tr('ينطبق اختيار الموضع على المستويات ٢ و٣ و٥ فقط. في المستوى الأوّل يظهر حرف واحد مع حركته.','Position choices apply to levels 2, 3 and 5. Level 1 always shows one letter and one short vowel.')+'</p>'+
+ '<p>'+tr('ينطبق اختيار الموضع على المستويات 2 و3 و5 فقط. في المستوى الأوّل يظهر حرف واحد مع حركته.','Position choices apply to levels 2, 3 and 5. Level 1 always shows one letter and one short vowel.')+'</p>'+
  btn('together',tr('الأشكال الأربعة على بطاقة واحدة','Four positions together'),'',pressed(draft.allForms))+
  (draft.allForms?'':filters('pos','موضع الحرف','Letter position',position.map(t)))+
  filters('ms','الحركات والعلامات','Vowels and marks',marks.map(t))+
@@ -251,7 +251,7 @@ function options(){
  heading('الاستماع','Audio')+
  toggle('sound','تفعيل الصوت','Enable audio')+
  (opt.sound?toggle('auto','تشغيل تلقائي','Play each new card')+toggle('slow','قراءة بطيئة','Read slowly')+btn('test',icon('speak')+tr('تجربة الصوت','Test voice')):'')+
- '<p>'+tr('في المستويات من ١ إلى ٤، اضغط الزر الأزرق أو ٤ لسماع البطاقة، و٥ لسماع اسم الحرف. أصوات الحروف مسجّلة بصوت آلي. تعتمد كلمات الأمثلة والدروس التالية على الصوت العربي في الجهاز.','Press blue or 4 to listen and 5 for the letter name. Levels 1–4 include synthetic recordings of the letter sounds. Example words and later lessons use an Arabic voice on the device.')+'</p>'+
+ '<p>'+tr('في المستويات من 1 إلى 4، اضغط الزر الأزرق أو 4 لسماع البطاقة، و5 لسماع اسم الحرف. أصوات الحروف مسجّلة بصوت آلي. تعتمد كلمات الأمثلة والدروس التالية على الصوت العربي في الجهاز.','Press blue or 4 to listen and 5 for the letter name. Levels 1–4 include synthetic recordings of the letter sounds. Example words and later lessons use an Arabic voice on the device.')+'</p>'+
  '<p>'+tr('تُحفَظ الخيارات والنجوم لكل قارئ في هذا المتصفح.','Each reader’s choices and stars are saved in this browser.')+'</p></article></div>');
 }
 function profiles(){
@@ -309,7 +309,7 @@ function speak(words){
  function noVoice(){
    if(token!==voiceSequence)return;
    const l=baseLetter(c);
-   floatNotice(l?tr('تعذّر تشغيل هذا النص. اضغط ٥ لسماع اسم الحرف.','This reading is unavailable. Press 5 for the letter name.'):
+   floatNotice(l?tr('تعذّر تشغيل هذا النص. اضغط 5 لسماع اسم الحرف.','This reading is unavailable. Press 5 for the letter name.'):
      tr('تعذّر تشغيل الصوت. تحقّق من وجود صوت عربي على الجهاز.','Audio unavailable. Check for an Arabic voice on this device.'));
  }
  function device(){

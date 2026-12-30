@@ -91,3 +91,8 @@ for(const text of targets){
  assert.ok(data.length>850&&data.toString('ascii',0,3)==='ID3',text);
 }
 console.log('Read '+READ_VERSION+' • '+targets.size+' built-in readings verified.');
+
+// Keep the digits consistent with the TV remote in both interface languages.
+for(const file of ['index.html','reader.js','deck.js','examples.js','words.js','advanced.js','style.css','manifest.webmanifest']){
+ assert.doesNotMatch(read(file),/[\u0660-\u0669\u06f0-\u06f9]/u,'Use digits 0–9 in '+file);
+}

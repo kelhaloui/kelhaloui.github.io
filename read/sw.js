@@ -1,5 +1,5 @@
 /* Scope /read/ only. Never change the other apps' caches. */
-importScripts('./version.js?v=1.1.0');
+importScripts('./version.js?v=1.1.1');
 const prefix='iqra-v1-', cacheName=prefix+READ_VERSION;
 const files=['./','version.js','audio/short.js','audio/names.js','audio/long.js','index.html','manifest.webmanifest','style.css','book.svg','reader.js','deck.js',
  'naskh-layout.js','naskh-paths.js','hafs-layout.js','hafs-paths.js','words.js','advanced.js','examples.js',
