@@ -75,6 +75,11 @@
       return;
     }
     if(k==='5'||n===53||n===101){e.preventDefault();if(!e.repeat)check();return;}
+    if(k==='6'||n===54||n===102||e.code==='Digit6'||e.code==='Numpad6'){
+      var qisas=document.getElementById('qisas');
+      if(qisas){e.preventDefault();if(!e.repeat)qisas.click();}
+      return;
+    }
     var atHelp=document.activeElement===help;
     var portrait=window.innerWidth<=660 || window.innerWidth<window.innerHeight;
     if((n===40||k==='ArrowDown'||k==='Down') && (!portrait || selected===tiles.length-1) && !atHelp){
