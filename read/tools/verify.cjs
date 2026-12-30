@@ -96,3 +96,26 @@ console.log('Read '+READ_VERSION+' • '+targets.size+' built-in readings verifi
 for(const file of ['index.html','reader.js','deck.js','examples.js','words.js','advanced.js','style.css','manifest.webmanifest']){
  assert.doesNotMatch(read(file),/[\u0660-\u0669\u06f0-\u06f9]/u,'Use digits 0–9 in '+file);
 }
+
+// Resolve every sound, flipped example and grouped prompt without device speech.
+require('../audio/map.js');
+const groups=new Map(), prompts=new Set(namesForAudio());
+function namesForAudio(){return [...Learn.names,'بَ','بِ','بُ'];}
+for(const c of cards){
+ for(const value of [c.say,c.short,c.ex?.[0],...(c.forms||[]).map(f=>f.ex[0])]){
+   if(value)for(const word of value.split('، '))prompts.add(word);
+ }
+}
+for(const word of prompts){
+ const file=ReadFiles[word];
+ assert.ok(file,word);
+ let mp3;
+ if(file.endsWith('.mp3')){
+   mp3=fs.readFileSync(path.join(__dirname,'../audio',file));
+ }else{
+   if(!groups.has(file))groups.set(file,JSON.parse(read('audio/'+file)));
+   mp3=Buffer.from(groups.get(file)[word],'base64');
+ }
+ assert.ok(mp3.length>850 && mp3[0]===255 && (mp3[1]&224)===224,word);
+}
+console.log(prompts.size+' MP3 prompts covered.');

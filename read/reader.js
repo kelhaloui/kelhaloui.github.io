@@ -251,7 +251,7 @@ function options(){
  heading('الاستماع','Audio')+
  toggle('sound','تفعيل الصوت','Enable audio')+
  (opt.sound?toggle('auto','تشغيل تلقائي','Play each new card')+toggle('slow','قراءة بطيئة','Read slowly')+btn('test',icon('speak')+tr('تجربة الصوت','Test voice')):'')+
- '<p>'+tr('في المستويات من 1 إلى 4، اضغط الزر الأزرق أو 4 لسماع البطاقة، و5 لسماع اسم الحرف. أصوات الحروف مسجّلة بصوت آلي. تعتمد كلمات الأمثلة والدروس التالية على الصوت العربي في الجهاز.','Press blue or 4 to listen and 5 for the letter name. Levels 1–4 include synthetic recordings of the letter sounds. Example words and later lessons use an Arabic voice on the device.')+'</p>'+
+ '<p>'+tr('في المستويات من 1 إلى 4، اضغط الزر الأزرق أو 4 لسماع البطاقة، و5 لسماع اسم الحرف. أصوات الحروف مسجّلة بصوت آلي. تستخدم الأمثلة والدروس التالية صوتًا آليًا آخر وقد يخطئ في النطق.','Press blue or 4 to listen and 5 for the letter name. Levels 1–4 include synthetic recordings of the letter sounds. Examples and later lessons use a second synthetic voice. Check pronunciation with a teacher.')+'</p>'+
  '<p>'+tr('تُحفَظ الخيارات والنجوم لكل قارئ في هذا المتصفح.','Each reader’s choices and stars are saved in this browser.')+'</p></article></div>');
 }
 function profiles(){
@@ -289,12 +289,28 @@ function go(view,focus,autoplay){
 }
 // Keep a single media element unlocked by the remote. Drop pending clips on
 // navigation so the previous letter never continues into the next exercise.
-let player=null,delay=0;
+let player=null,delay=0,watch=0,context,source;
+const banks=new Map();
+function getBank(file){
+ if(banks.has(file))return banks.get(file);
+ if(banks.size>=4)banks.delete(banks.keys().next().value);
+ const pending=fetch('audio/'+file+'?v='+READ_VERSION).then(r=>{
+   if(!r.ok)throw Error('Missing audio');
+   return r.json();
+ }).catch(err=>{banks.delete(file);throw err;});
+ banks.set(file,pending);
+ return pending;
+}
+function silence(){
+ clearTimeout(watch);
+ if(source){source.onended=null;try{source.stop();}catch(e){}source=null;}
+ if(player){player.onplaying=player.onended=player.onerror=null;player.pause();}
+}
 function stop(){
  voiceSequence++;
  clearTimeout(delay);
- if(player){player.onended=player.onerror=null;player.pause();}
- if(window.speechSynthesis)window.speechSynthesis.cancel();
+ silence();
+ try{if(window.speechSynthesis)window.speechSynthesis.cancel();}catch(e){}
 }
 function hearName(){
  const l=baseLetter(deck[kid.at]);
@@ -325,27 +341,76 @@ function speak(words){
      engine.speak(phrase);
    }catch(e){noVoice();}
  }
- if(!window.Audio||!queue.every(word=>clips[word]))return device();
- let failed=false;
- function fallback(){
-   if(failed||token!==voiceSequence)return;
-   failed=true;
-   if(player){player.onended=player.onerror=null;player.pause();}
-   device();
- }
+ const files=window.ReadFiles||{};
+ try{
+   const AC=window.AudioContext||window.webkitAudioContext;
+   if(!context&&AC)context=new AC();
+   if(context&&context.state==='suspended')context.resume().catch(()=>{});
+ }catch(e){}
  function play(i){
-   if(token!==voiceSequence||failed)return;
-   try{
-     if(!player)player=new Audio();
-     player.onerror=fallback;
-     player.onended=()=>{
-       if(token===voiceSequence&&i+1<queue.length)delay=setTimeout(()=>play(i+1),250);
-     };
-     player.src='data:audio/mpeg;base64,'+clips[queue[i]];
-     try{player.playbackRate=opt.slow ? .77 : 1;}catch(e){}
-     const result=player.play();
-     if(result&&result.catch)result.catch(fallback);
-   }catch(e){fallback();}
+   if(token!==voiceSequence)return;
+   const word=queue[i],file=files[word],direct=file&&file.endsWith('.mp3');
+   let attempt=0;
+   function active(n){return n===attempt&&token===voiceSequence;}
+   function done(n){
+     if(!active(n))return;
+     attempt++;
+     clearTimeout(watch);
+     if(i+1<queue.length)delay=setTimeout(()=>play(i+1),250);
+   }
+   function tryNext(){
+     if(token!==voiceSequence)return;
+     silence();
+     const n=++attempt;
+     function fail(){if(active(n))tryNext();}
+     function started(){
+       if(!active(n))return;
+       clearTimeout(watch);
+     }
+     function media(url){
+       if(!active(n))return;
+       if(!player){
+         player=document.createElement('audio');
+         player.setAttribute('playsinline','');
+         document.body.appendChild(player);
+       }
+       player.onerror=fail;
+       player.onplaying=started;
+       player.onended=()=>done(n);
+       player.src=url;
+       player.muted=false;
+       try{player.playbackRate=opt.slow ? .77 : 1;}catch(e){}
+       const result=player.play();
+       if(result&&result.catch)result.catch(fail);
+     }
+     try{
+       if(n>3)return device();
+       watch=setTimeout(fail,n===1?4500:3000);
+       if(n===1&&direct)return media('audio/'+file);
+       if(n===3&&!direct)return fail();
+       const data=clips[word]?Promise.resolve(clips[word]):file&&!direct?getBank(file).then(b=>b[word]):null;
+       if(!data)return fail();
+       data.then(b=>{
+         if(!active(n))return;
+         if(!b)return fail();
+         if(n!==2)return media('data:audio/mpeg;base64,'+b);
+         if(!context||context.state==='suspended')return fail();
+         const bytes=Uint8Array.from(atob(b),c=>c.charCodeAt(0));
+         context.decodeAudioData(bytes.buffer,buffer=>{
+           if(!active(n))return;
+           try{
+             source=context.createBufferSource();
+             source.buffer=buffer;
+             source.playbackRate.value=opt.slow ? .77 : 1;
+             source.connect(context.destination);
+             source.onended=()=>done(n);
+             source.start();started();
+           }catch(e){fail();}
+         },fail);
+       }).catch(fail);
+     }catch(e){fail();}
+   }
+   tryNext();
  }
  play(0);
 }

@@ -1,5 +1,9 @@
 # Read release history
 
+## 1.2.0 · 30 December 2026
+
+- Direct MP3 playback for 197 sounds and names with a Web Audio fallback. Added 1,239 synthetic prompts covering examples and later lessons without device speech.
+
 ## 1.1.1 · 30 December 2026
 
 - Both languages use 0–9 for card counts, levels, progress, references, reader numbers and remote instructions. Arabic retains its right-to-left layout.
