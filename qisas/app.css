@@ -384,3 +384,14 @@ html{scroll-padding-bottom:calc(var(--strip) + 16px)}
  .grid{gap:8px}.sectionbar{margin-bottom:8px}
  .cover .navbar{min-height:45px}.mini .navbar{min-height:56px}
 }
+
+@font-face{font-family:Mushaf;src:url("AmiriQuran-Regular.ttf") format("truetype");font-style:normal;font-weight:400;font-display:swap}
+.pageText .sentence{width:100%;text-wrap:balance;overflow-wrap:normal}
+.pageText .word{white-space:nowrap}
+.pageText .linked{white-space:nowrap}
+.pageText .ayah{font-family:Mushaf,Naskh,serif;font-weight:400;font-synthesis:none;color:#075b53}
+.pageText .ayah.reading{color:#113761}
+.reader .pageText .hasAyah{line-height:2}
+.solo .ayah{line-height:1.97}
+@media(min-width:851px) and (min-height:801px){.reader .sentence:not(.hasAyah){line-height:1.88}}
+@media(max-width:680px){.reader .pageText .hasAyah{line-height:1.94}}
