@@ -11,7 +11,7 @@ h1{font-size:2.48em;line-height:1.16;letter-spacing:-.045em;font-weight:920}h1 i
 .date{color:#c4cde3;font-weight:700;font-size:1.03em}
 time{font-size:1.52em;font-weight:820;color:#fffcf6;letter-spacing:-.029em;line-height:1.08;margin-left:.7em;padding-left:.7em;border-left:1px solid #ffffff36;font-variant-numeric:tabular-nums}
 time:empty{display:none}
-nav{align-items:stretch;justify-content:space-between;flex-wrap:wrap;gap:1.8em;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+nav{align-items:stretch;justify-content:space-between;flex-wrap:wrap;gap:1.8em;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
 .tile{display:block;background:#1b2942;min-width:0;position:relative;outline:none;color:inherit;overflow:hidden;border-radius:1.3em;text-decoration:none;box-shadow:0 .8em 2.2em #030a1026;transition:transform .2s,box-shadow .2s;-webkit-tap-highlight-color:transparent}
 .mint{background:linear-gradient(125deg,#1c4046,#182d3d);--glow:#6ce7d143}
 .violet{background:linear-gradient(125deg,#332e5a,#252641);--glow:#9573fa5e}
@@ -66,4 +66,17 @@ body[data-app=reading]::before{background:radial-gradient(ellipse at 93% 64%,rgb
 @media(orientation:landscape) and (min-width:661px){
  nav{gap:1.35em}.title{padding:1.12em .96em 1.2em}
  h2{font-size:1.26em}.tile p{font-size:.88em}
+}
+
+.oasis{background:linear-gradient(125deg,#173f60,#15324d);--glow:#ffbc5360}
+body[data-app=qisas]::before{background:radial-gradient(ellipse at 95% 60%,#d393322c,transparent 56%)}
+#qisas img{object-position:left center}
+#qisas h2{display:flex;align-items:center;letter-spacing:0}
+#qisas h2 span[dir]{font:700 1.32em/1.14 Naskh,serif}
+#qisas .six{font:900 .78em/1 Nunito,sans-serif;display:inline-flex;align-items:center;justify-content:center;flex:none;background:#ffcf64;color:#193451;width:1.42em;height:1.42em;border-radius:.44em;margin-right:.55em}
+#qisas p{font:700 1.05em/1.25 Naskh,serif;text-align:left;letter-spacing:0}
+@media(orientation:landscape) and (min-width:661px){
+ nav{gap:1.13em}.title{padding:.97em .74em 1em}
+ h2{font-size:1.13em}.tile p{font-size:.82em}
+ #reading p{font-size:1.08em}
 }

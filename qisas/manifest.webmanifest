@@ -1,0 +1,19 @@
+{
+  "name": "قَصَصُ النَّبِيِّينَ",
+  "short_name": "قصص النبيين",
+  "version": "1.0.0",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fffbf2",
+  "theme_color": "#082b63",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
