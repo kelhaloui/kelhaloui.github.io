@@ -8,7 +8,7 @@ Press a colour or number, point at a tile and press OK, or tap the tile. The TV 
 |---|---|---|
 | Red | 1 | [Arabic Flashcards](https://kelhaloui.github.io/ayah/270/) |
 | Green | 2 | [The Star Journey](https://kelhaloui.github.io/quran/) |
-| Yellow | 3 | [Aerial TV](https://kelhaloui.github.io/aerial-tv/?v=1.3.0) · [v1.3.0 source](https://github.com/kelhaloui/aerial-tv/tree/8bbbcfb9e359b80259fabad3d7053ef06e8a9fd1) |
+| Yellow | 3 | [Aerial TV](https://kelhaloui.github.io/aerial-tv/?v=1.3.1) · [v1.3.1 source](https://github.com/kelhaloui/aerial-tv/tree/4f9d4a61d8e046eeb74358aa60f83e2b499c5bbb) |
 | Blue | 4 | [I Read Arabic](https://kelhaloui.github.io/read/) |
 | Fifth tile | 5 | [قصص النبيين](https://kelhaloui.github.io/qisas/) · [v1.1.0](qisas/CHANGELOG.md) |
 | Check remote | 6 | Test the four colour buttons |
