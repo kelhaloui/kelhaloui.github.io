@@ -49,7 +49,7 @@ function env(){
  function addEventListener(k,f){(events[k]||(events[k]=[])).push(f)}
  function emit(k,e){for(let f of events[k]||[])f(e)}
  const cx={document:doc,addEventListener,removeEventListener:no,innerWidth:1280,innerHeight:720,scrollY:0,scrollTo:no,scrollBy:no,location:{protocol:'https:',pathname:'/qisas/',assign(v){this.href=v}},setTimeout:no,clearTimeout:no,requestAnimationFrame:f=>f(),localStorage:{setItem(k,v){storage[k]=v},getItem:k=>storage[k]},console};
- cx.Math=Object.create(Math);cx.Math.random=()=>Math.random();cx.window=cx;vm.createContext(cx);for(let s of [book,prints,src])vm.runInContext(s,cx);
+ cx.Math=Object.create(Math);cx.Math.random=()=>Math.random();cx.window=cx;vm.createContext(cx);for(let s of [book,prints,read('pauses.js'),read('ayat.js'),src])vm.runInContext(s,cx);
  function send(name,opts={}){
    let num=/^[0-9]$/.test(name),prevented=false;name=String(name);let e={type:'keydown',key:names[name]||name,code:num?'Digit'+name:name,keyCode:num?48+Number(name):codes[name]||0,target:doc.activeElement,repeat:false,preventDefault(){prevented=true},stopPropagation:no,stopImmediatePropagation:no,...opts};e.which=e.keyCode;
    emit('keydown',e);emit('keyup',{...e,type:'keyup'});return prevented
