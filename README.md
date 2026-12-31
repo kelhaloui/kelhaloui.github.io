@@ -6,7 +6,7 @@ Press a colour or number, point at a tile and press OK, or tap the tile. The TV 
 
 | Remote button | Number key | Opens |
 |---|---|---|
-| Red | 1 | [Arabic Flashcards](https://kelhaloui.github.io/ayah/270/?v=1.8.0) |
+| Red | 1 | [Arabic Flashcards](https://kelhaloui.github.io/ayah/270/?v=1.9.0) |
 | Green | 2 | [The Star Journey](https://kelhaloui.github.io/quran/?v=2.1.0) |
 | Yellow | 3 | [Aerial TV](https://kelhaloui.github.io/aerial-tv/?v=1.3.1) · [v1.3.1 source](https://github.com/kelhaloui/aerial-tv/tree/4f9d4a61d8e046eeb74358aa60f83e2b499c5bbb) |
 | Blue | 4 | [I Read Arabic](https://kelhaloui.github.io/read/?v=1.3.0) |
