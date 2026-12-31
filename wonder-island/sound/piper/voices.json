@@ -1,0 +1,26 @@
+{
+  "ar": {
+    "model": "ar_JO-kareem-medium",
+    "sha256": "4b8adef5312e5fce20abb2b10a2426f423b83a662e1dbb32aa12127a4af38bca",
+    "cues": 169,
+    "sampleRate": 22050,
+    "packs": 7,
+    "seconds": 389.89
+  },
+  "en": {
+    "model": "en_GB-alan-medium",
+    "sha256": "149984ff0aedb53d9d5a0051f5ce5d0532bca5237d7a8f16ec624d4d98904dd1",
+    "cues": 169,
+    "sampleRate": 22050,
+    "packs": 6,
+    "seconds": 322.2
+  },
+  "fr": {
+    "model": "fr_FR-tom-medium",
+    "sha256": "bf65074ccdeeeeaa832e75edb1c0a513c01c9a972bdf085ff8a6e71ea234fd41",
+    "cues": 169,
+    "sampleRate": 44100,
+    "packs": 8,
+    "seconds": 328.0
+  }
+}
