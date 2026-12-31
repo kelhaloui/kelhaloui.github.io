@@ -160,4 +160,8 @@ h1 span+span{color:#ffde39;text-shadow:0 .71rem #ff9820,0 1.4rem #af5612,0 2.3re
 @keyframes burst{0%{transform:translateY(7rem) scale(.25) rotate(-38deg);opacity:0}30%{opacity:1}100%{transform:translateY(-17rem) scale(1.5) rotate(100deg);opacity:0}}
 @media(prefers-reduced-motion:reduce){.prize{display:none}}
 @supports not (inset:0){#tv,#land,#ui,.inactive,.veil{top:0;left:0;right:0;bottom:0}.story{top:14%;left:6%;right:6%;bottom:6%}.center{top:16%;left:3.5%;right:3.5%;bottom:9%}}
-
+/* Leave room for marks above and below each Arabic line on TV. */
+html[lang=ar] .paper p,html[lang=ar] .panel p{line-height:1.78}
+html[lang=ar] .paper h2,html[lang=ar] .panel h2,html[lang=ar] .board h2{line-height:1.5}
+html[lang=ar] .board h2 [dir=rtl]{line-height:inherit}
+html[lang=ar] .sub,html[lang=ar] .stats,html[lang=ar] .row,html[lang=ar] .tag{line-height:1.57}

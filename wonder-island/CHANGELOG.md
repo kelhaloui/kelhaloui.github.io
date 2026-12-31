@@ -1,5 +1,11 @@
 # Wonder Island
 
+## 1.1.1 · 31 December 2026
+
+- Added Arabic vowel marks throughout the game and [recordings page](https://kelhaloui.github.io/wonder-island/sound/?v=1.1.1). The number list now shows each Arabic word alongside the digit from 0 to 100.
+- Existing recaps and album entries display the updated Arabic captions. The saved islands, number keys and Piper MP3 files are unchanged.
+- Checked all 41 previously saved story captions against the new text, 101 Arabic number labels, MP3 playback and simulated TV controls in Chromium. A physical VIDAA TV was not available for testing.
+
 ## 1.1.0 · 31 December 2026
 
 [Play Wonder Island](https://kelhaloui.github.io/wonder-island/?v=1.1.0) · [Listen to the recordings and download MP3s](https://kelhaloui.github.io/wonder-island/sound/)

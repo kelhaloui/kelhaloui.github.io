@@ -6,14 +6,20 @@ try { var old=JSON.parse(localStorage.getItem(key)); if(old && Array.isArray(old
 var p=null,index=-1,view='title',from='title',over='',hot={},actions=[],tick=0,timer,tts=window.voice||{stop:function(){},say:function(l,a,f,d){a.forEach(function(v,i){if(f)f(v,i)});if(d)d()}},digit='',hint=false,selectedAge=3,joining=-1,coopStep=0,coopRight=false,lang=data.lang;
 function save(){try{localStorage.setItem(key,JSON.stringify(data))}catch(e){volatile=true}}
 function T(en,fr,ar){return lang==='fr'?fr:lang==='ar'?ar:en}
-function tr(a){return T.apply(null,a)}
+function tr(a){return lang==='ar'&&tts.arabicCaption?tts.arabicCaption(a[2]):T.apply(null,a)}
 function rtl(){return lang==='ar'?'rtl':'ltr'}
-function txt(s){return '<span dir="'+rtl()+'">'+s+'</span>'}
+function txt(s){
+ if(/[\u0621-\u064a]/.test(s)){
+   // Keep a numerical range in ascending visual order inside an Arabic label.
+   return '<span lang="ar" dir="rtl">'+s.replace(/\d+\s*–\s*\d+/g,num)+'</span>'
+ }
+ return '<span dir="'+rtl()+'">'+s+'</span>'
+}
 function num(n){return '<bdi dir="ltr">'+n+'</bdi>'}
 function art(n,c){return '<img draggable="false" class="'+(c||'')+'" src="art/'+n+'.png" alt="">'}
 function item(n){return '<i class="obj">'+window.itemArt(n)+'</i>'}
 function pet(id,c){return '<div class="pet '+(c||'')+'">'+art(pets[id])+'</div>'}
-function toast(msg){$('toast').textContent=msg;$('toast').className='show';clearTimeout(timer);timer=setTimeout(function(){$('toast').className=''},2700)}
+function toast(msg){$('toast').dir=rtl();$('toast').textContent=msg;$('toast').className='show';clearTimeout(timer);timer=setTimeout(function(){$('toast').className=''},2700)}
 var paths={
  sound:'<path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="M16 8q4 4 0 8M19 4q7 8 0 16"/>',
  off:'<path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/>',
@@ -40,12 +46,12 @@ function btn(keys,html,fn,cls,label){
 }
 function next(label,fn){return btn('OK',txt(label)+ico('next')+k('OK'),fn,'gold')}
 function row(n,label,fn,active){return btn(String(n),k(n)+txt(label)+(active?ico('tick'):''),fn,'row'+(active?' on':''))}
-function backButton(fn,keys){return btn(keys||'back 0',ico('back')+txt(T('Back','Retour','رجوع'))+k('0'),fn)}
+function backButton(fn,keys){return btn(keys||'back 0',ico('back')+txt(T('Back','Retour','رُجُوعٌ'))+k('0'),fn)}
 function bar(left,right){return '<header>'+left+'<div class="spacer"></div>'+right+'</header>'}
 function footer(s){return '<footer>'+s+'</footer>'}
-function language(){return btn('5',ico('globe')+txt(T('English','Français','العربية'))+k(5),function(){pop('language')})}
-function sound(){return btn('9',ico(data.mute?'off':'sound'),mute,'pill round',T('Sound · 9','Son · 9','الصوت · 9'))}
-function full(){return btn('4',ico('full'),function(){try{var elem=document.documentElement;var pr=document.fullscreenElement?document.exitFullscreen():elem.requestFullscreen?elem.requestFullscreen():elem.webkitRequestFullscreen();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}},'pill round',T('Full screen · 4','Plein écran · 4','ملء الشاشة · 4'))}
+function language(){return btn('5',ico('globe')+txt(T('English','Français','الْعَرَبِيَّةُ'))+k(5),function(){pop('language')})}
+function sound(){return btn('9',ico(data.mute?'off':'sound'),mute,'pill round',T('Sound · 9','Son · 9','الصَّوْتُ · 9'))}
+function full(){return btn('4',ico('full'),function(){try{var elem=document.documentElement;var pr=document.fullscreenElement?document.exitFullscreen():elem.requestFullscreen?elem.requestFullscreen():elem.webkitRequestFullscreen();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}},'pill round',T('Full screen · 4','Plein écran · 4','مِلْءُ الشَّاشَةِ · 4'))}
 function mute(){data.mute=!data.mute;save();render()}
 function speak(a,on,done){if(!data.mute)tts.say(lang,a,on,done);else if(done)done()}
 function stop(){tick++;tts.stop();$('toast').className=''}
@@ -63,14 +69,14 @@ function start(age){
 }
 function title(){
  var startGame=function(){if(!data.profiles.length)choose(0);else profiles()};
- var first=T('Play','Jouer','العب'),tag=T('Little explorers, big discoveries','Petits explorateurs, grandes découvertes','مستكشفون صغار، اكتشافات كبيرة');
+ var first=T('Play','Jouer','اِلْعَبْ'),tag=T('Little explorers, big discoveries','Petits explorateurs, grandes découvertes','مُسْتَكْشِفُونَ صِغَارٌ، اِكْتِشَافَاتٌ كَبِيرَةٌ');
  return bar(language(),sound()+full())+
  '<div class="logo"><h1 aria-label="Wonder Island"><span>Wonder</span><span>Island</span></h1><div class="tag">'+txt(tag)+'</div>'+
  btn('OK 1 G',ico('play')+txt(first)+k('OK'),startGame,'gold play')+'</div>'+
  '<div class="cast">'+pet(3,'smallbird')+pet(0,'hero')+pet(4,'kitten')+'</div>'+
  '<div class="shines">'+ico('star')+ico('star')+ico('star')+'</div>'+
- footer(btn('0 back',ico('apps')+txt(T('My apps','Mes applis','تطبيقاتي'))+k(0),function(){location.href='../'},'glass')+'<div class="spacer"></div>'+btn('8',ico('chart')+txt(T('Parents','Parents','للأهل'))+k(8),function(){pop('parents')},'glass'))+
- '<div class="version">v1.1.0</div>'
+ footer(btn('0 back',ico('apps')+txt(T('My apps','Mes applis','تَطْبِيقَاتِي'))+k(0),function(){location.href='../'},'glass')+'<div class="spacer"></div>'+btn('8',ico('chart')+txt(T('Parents','Parents','لِلْأَهْلِ'))+k(8),function(){pop('parents')},'glass'))+
+ '<div class="version">v1.1.1</div>'
 }
 function frame(heading,middle,bottom){return '<section class="center"><h2>'+txt(heading)+'</h2>'+middle+(bottom||'')+'</section>'}
 function cards(title,fn,coop){
@@ -78,64 +84,64 @@ function cards(title,fn,coop){
  for(var i=0;i<numCards;i++)(function(i){
  var a=list[i],newOne=!a;
  if(coop&&index===i)return;
- var value=newOne?T('New island','Nouvelle île','جزيرة جديدة'):T('Island ','Île ','جزيرة ')+num(i+1);
- s+=btn(''+(i+1),k(i+1)+(newOne?ico('plus'):art(a.n>=3?pets[a.pet]:(a.young?'egg'+a.pet:'egg3')))+'<strong>'+txt(value)+'</strong>'+(newOne?'':'<small>'+txt(T('Age ','Âge ','العمر ')+num(a.age)+' · '+level(a))+'</small>'),function(){fn(i)},'card'+(newOne?' empty':''))
+ var value=newOne?T('New island','Nouvelle île','جَزِيرَةٌ جَدِيدَةٌ'):T('Island ','Île ','جَزِيرَةٌ ')+num(i+1);
+ s+=btn(''+(i+1),k(i+1)+(newOne?ico('plus'):art(a.n>=3?pets[a.pet]:(a.young?'egg'+a.pet:'egg3')))+'<strong>'+txt(value)+'</strong>'+(newOne?'':'<small>'+txt(T('Age ','Âge ','الْعُمُرُ ')+num(a.age)+' · '+level(a))+'</small>'),function(){fn(i)},'card'+(newOne?' empty':''))
  })(i);
  if(!coop)hot.OK=function(){fn(Math.min(data.last,list.length))};
  return frame(title,'<div class="cards">'+s+'</div>')
 }
-function level(a){return T('Level ','Niveau ','المستوى ')+num(a.level)}
+function level(a){return T('Level ','Niveau ','الْمُسْتَوَى ')+num(a.level)}
 function profileScreen(){
- return bar(backButton(home),language()+sound())+cards(T('Choose your island','Choisis ton île','اختر جزيرتك'),choose,false)
+ return bar(backButton(home),language()+sound())+cards(T('Choose your island','Choisis ton île','اِخْتَرْ جَزِيرَتَكَ'),choose,false)
 }
 function ages(){
- return bar(backButton(data.profiles.length?profiles:home),sound())+frame(T('How old are you?','Quel âge as-tu ?','كم عمرك؟'),'<div class="cards ages">'+[3,4,5,6].map(function(n,i){return btn(n+' '+['R','G','Y','B'][i],k(['R','G','Y','B'][i])+'<b>'+n+'</b>'+txt(n<5?T('Play together','Ensemble','نلعب معًا'):T('Solo play','En solo','ألعب وحدي')),function(){start(n)},'card')}).join('')+'</div><p class="sub">'+txt(T('Press your age on the remote. You can switch play modes anytime.','Tape ton âge sur la télécommande. Tu peux changer de mode à tout moment.','اضغط رقم عمرك على جهاز التحكم. يمكنك تغيير طريقة اللعب لاحقًا.'))+'</p>')
+ return bar(backButton(data.profiles.length?profiles:home),sound())+frame(T('How old are you?','Quel âge as-tu ?','كَمْ عُمُرُكَ؟'),'<div class="cards ages">'+[3,4,5,6].map(function(n,i){return btn(n+' '+['R','G','Y','B'][i],k(['R','G','Y','B'][i])+'<b>'+n+'</b>'+txt(n<5?T('Play together','Ensemble','نَلْعَبُ مَعًا'):T('Solo play','En solo','أَلْعَبُ وَحْدِي')),function(){start(n)},'card')}).join('')+'</div><p class="sub">'+txt(T('Press your age on the remote. You can switch play modes anytime.','Tape ton âge sur la télécommande. Tu peux changer de mode à tout moment.','اِضْغَطْ رَقْمَ عُمُرِكَ عَلَى جِهَازِ التَّحَكُّمِ. يُمْكِنُكَ تَغْيِيرُ طَرِيقَةِ اللَّعِبِ لَاحِقًا.'))+'</p>')
 }
 function eggs(){
- return bar(backButton(profiles),sound())+frame(T('Pick a mystery egg','Choisis un œuf mystère','اختر بيضة غامضة'),'<div class="eggs">'+pets.map(function(a,i){return btn(String(i+1),art('egg'+i)+k(i+1),function(){p.pet=i;play('opening')},'eggChoice')}).join('')+'</div><p class="sub">'+txt(T('Which little friend is hiding inside?','Quel petit ami se cache dedans ?','أيّ صديق صغير يختبئ في الداخل؟'))+'</p>')
+ return bar(backButton(profiles),sound())+frame(T('Pick a mystery egg','Choisis un œuf mystère','اِخْتَرْ بَيْضَةً غَامِضَةً'),'<div class="eggs">'+pets.map(function(a,i){return btn(String(i+1),art('egg'+i)+k(i+1),function(){p.pet=i;play('opening')},'eggChoice')}).join('')+'</div><p class="sub">'+txt(T('Which little friend is hiding inside?','Quel petit ami se cache dedans ?','أَيُّ صَدِيقٍ صَغِيرٍ يَخْتَبِئُ فِي الدَّاخِلِ؟'))+'</p>')
 }
 
-function menuBtn(keys){return btn(keys||'0 back',ico('menu')+txt(T('Menu','Menu','القائمة'))+(keys?k('Y'):k(0)),options)}
+function menuBtn(keys){return btn(keys||'0 back',ico('menu')+txt(T('Menu','Menu','الْقَائِمَةُ'))+(keys?k('Y'):k(0)),options)}
 function stepOut(){play(p.n>=6?'map':'question')}
-function roundTitle(){return p.n<3?(p.young?T('The mystery egg','L’œuf mystère','البيضة الغامضة'):T('The island rescue','Au secours !','مهمة الإنقاذ')):p.n<6?T('A new friend','Un nouvel ami','صديق جديد'):tr(tales[p.route[p.book%5]][0])}
+function roundTitle(){return p.n<3?(p.young?T('The mystery egg','L’œuf mystère','الْبَيْضَةُ الْغَامِضَةُ'):T('The island rescue','Au secours !','مُهِمَّةُ الْإِنْقَاذِ')):p.n<6?T('A new friend','Un nouvel ami','صَدِيقٌ جَدِيدٌ'):tr(tales[p.route[p.book%5]][0])}
 function recap(){
- var msg=p.n===0?T('A new adventure is waiting!','Une aventure t’attend !','مغامرة جديدة بانتظارك!'):p.last?tr(p.last):tr(skills[p.level-1]);
- var gift=p.inbox.length?'<div class="gift">'+p.inbox.map(function(i){return item(i)}).join('')+txt(T('A gift for you!','Un cadeau pour toi !','هدية لك!'))+'</div>':'';
- return bar(backButton(profiles),language()+sound())+story(roundTitle(),msg,next(T('Continue','Continuer','نكمل'),function(){p.inbox=[];play(p.page)}),p.n<3?art('egg'+(p.young?p.pet:3),'bigEgg'):pet(p.pet),gift)
+ var msg=p.n===0?T('A new adventure is waiting!','Une aventure t’attend !','مُغَامَرَةٌ جَدِيدَةٌ بِانْتِظَارِكَ!'):p.last?tr(p.last):tr(skills[p.level-1]);
+ var gift=p.inbox.length?'<div class="gift">'+p.inbox.map(function(i){return item(i)}).join('')+txt(T('A gift for you!','Un cadeau pour toi !','هَدِيَّةٌ لَكَ!'))+'</div>':'';
+ return bar(backButton(profiles),language()+sound())+story(roundTitle(),msg,next(T('Continue','Continuer','نُكْمِلُ'),function(){p.inbox=[];play(p.page)}),p.n<3?art('egg'+(p.young?p.pet:3),'bigEgg'):pet(p.pet),gift)
 }
 function story(h,m,ctl,ill,more){
  return '<section class="story"><div class="illustration">'+ill+'</div><div class="paper"><h2>'+txt(h)+'</h2><p>'+txt(m)+'</p>'+(more||'')+ctl+'</div></section>'
 }
 function sceneCard(){
- var n=p.n,h=roundTitle(),msg,image,button=T('Next','Suite','التالي'),fn=function(){play('question')},extra='';
+ var n=p.n,h=roundTitle(),msg,image,button=T('Next','Suite','التَّالِي'),fn=function(){play('question')},extra='';
  if(view==='opening'){
- msg=p.young?T('Can we make a cosy nest? Three little games will help this egg hatch.','Préparons un nid douillet. Trois petits jeux aideront cet œuf à éclore.','لنبنِ عشًّا دافئًا. ستساعدنا ثلاث ألعاب على فقس البيضة.'):T('A little flag is waving across the water. Let’s build a bridge to reach our friend!','Un drapeau bouge sur l’autre rive. Construisons un pont pour sauver notre ami !','علم صغير يلوّح لنا من بعيد. لنبنِ جسرًا لننقذ صديقنا!');
+ msg=p.young?T('Can we make a cosy nest? Three little games will help this egg hatch.','Préparons un nid douillet. Trois petits jeux aideront cet œuf à éclore.','لِنَبْنِ عُشًّا دَافِئًا. سَتُسَاعِدُنَا ثَلَاثُ أَلْعَابٍ عَلَى فَقْسِ الْبَيْضَةِ.'):T('A little flag is waving across the water. Let’s build a bridge to reach our friend!','Un drapeau bouge sur l’autre rive. Construisons un pont pour sauver notre ami !','عَلَمٌ صَغِيرٌ يُلَوِّحُ لَنَا مِنْ بَعِيدٍ. لِنَبْنِ جِسْرًا لِنُنْقِذَ صَدِيقَنَا!');
  image=p.young?art('egg'+p.pet,'bigEgg'):'<div class="sos"><i></i><strong>SOS</strong></div>';
- button=T('Let’s go','Allons-y','هيا بنا')
+ button=T('Let’s go','Allons-y','هَيَّا بِنَا')
  }else if(view==='clue'){
- h=T('Clue ','Indice ','الدليل ')+num(n)+' / 3';msg=tr(p.last);
+ h=T('Clue ','Indice ','الدَّلِيلُ ')+num(n)+' / 3';msg=tr(p.last);
  image=p.young?'<div class="eggReveal">'+(n>1?art(pets[p.pet],'peek'):item('star'))+art('egg'+p.pet,'bigEgg')+'</div>':item(['','plank','footprint','star'][n]);
- if(n===3){fn=function(){p.found=[p.pet];p.last=p.young?['Your egg hatched!','Ton œuf a éclos !','فقست البيضة!']:['You saved a little friend!','Tu as sauvé un petit ami !','أنقذت صديقًا صغيرًا!'];play('baby')};button=p.young?T('Hatch','Éclore','افقس البيضة'):T('Find out','Découvrir','لنكتشف')}
+ if(n===3){fn=function(){p.found=[p.pet];p.last=p.young?['Your egg hatched!','Ton œuf a éclos !','فَقَسَتِ الْبَيْضَةُ!']:['You saved a little friend!','Tu as sauvé un petit ami !','أَنْقَذْتَ صَدِيقًا صَغِيرًا!'];play('baby')};button=p.young?T('Hatch','Éclore','اِفْقِسِ الْبَيْضَةَ'):T('Find out','Découvrir','لِنَكْتَشِفْ')}
  }else if(view==='baby'||view==='grow'){
  h=tr(petNames[p.pet]);msg=tr(p.last);image=pet(p.pet,'size'+n);
- if(n===6){button=T('Open map','Voir la carte','الخريطة');fn=function(){play('map')}}
+ if(n===6){button=T('Open map','Voir la carte','الْخَرِيطَةُ');fn=function(){play('map')}}
  }else if(view==='tale'){
  var book=tales[p.shownBook],end=p.shownLine===book.length-1;
  h=tr(book[0]);msg=tr(p.last);image=end?pet(endings[p.shownBook]):item(['star','shell','crystal','footprint','fish'][p.shownBook]);
  extra='<div class="dots">'+book.slice(1).map(function(_,i){return '<b class="'+(i<p.shownLine?'lit':'')+'"></b>'}).join('')+'</div>';
- button=T('Explore','Explorer','استكشف');fn=function(){play('map')}
+ button=T('Explore','Explorer','اِسْتَكْشِفْ');fn=function(){play('map')}
  }
  return bar(menuBtn(),sound())+story(h,msg,next(button,fn),image,extra)
 }
 function unlock(){return Math.min(6,3+Math.floor((p.n-6)/3))}
 function mapScreen(){
- var outer=bar(menuBtn(),btn('7',ico('star')+num(p.n)+' · '+txt(T('Album','Album','الألبوم'))+k(7),function(){pop('album')}));
+ var outer=bar(menuBtn(),btn('7',ico('star')+num(p.n)+' · '+txt(T('Album','Album','الْأَلْبُومُ'))+k(7),function(){pop('album')}));
  var s=names.map(function(a,i){
  if(i>=unlock())return '<div class="cloud c'+i+'"><div></div></div>';
  return btn((i+1)+(i<3?' '+['R','G','Y'][i]:''),k(i+1)+txt(tr(a)),function(){p.place=places[i];play('question')},'pin c'+i)
  }).join('');
- return outer+'<div class="mapheading">'+txt(T('Where next?','Où allons-nous ?','إلى أين؟'))+'</div>'+s+
- footer(btn('8',ico('home')+txt(T('Treehouse','Cabane','بيت الشجرة'))+k(8),function(){pop('house')})+'<div class="spacer"></div>'+btn('9 B',ico('plus')+txt(T('Family','Famille','العائلة'))+k(9),function(){pop('family')}))
+ return outer+'<div class="mapheading">'+txt(T('Where next?','Où allons-nous ?','إِلَى أَيْنَ؟'))+'</div>'+s+
+ footer(btn('8',ico('home')+txt(T('Treehouse','Cabane','بَيْتُ الشَّجَرَةِ'))+k(8),function(){pop('house')})+'<div class="spacer"></div>'+btn('9 B',ico('plus')+txt(T('Family','Famille','الْعَائِلَةُ'))+k(9),function(){pop('family')}))
 }
 function scene(){
  if(!p)return 'island';
@@ -145,7 +151,7 @@ function scene(){
  return ({bay:'island',garden:'forest',nest:'forest',rescue:p.n<2?'reef':'cave'})[p.place]||p.place
 }
 function puzzle(){
- if(view==='coop'){var pair=Maths.make(coopStep?5:1,coopStep?0:2,coopStep?'rescue':'garden',lang,p.seed);pair.icon='berry';if(coopStep){pair.prompt=T('Three berries and two more. How many in all?','Trois baies et deux de plus. Combien en tout ?','ثلاث حبّات توت وحبّتان إضافيّتان. كم المجموع؟');pair.tokens=[3,'plus',2,'equals']}else{pair.tokens=['count']}return pair}
+ if(view==='coop'){var pair=Maths.make(coopStep?5:1,coopStep?0:2,coopStep?'rescue':'garden',lang,p.seed);pair.icon='berry';if(coopStep){pair.prompt=T('Three berries and two more. How many in all?','Trois baies et deux de plus. Combien en tout ?','ثَلَاثُ حَبَّاتِ تُوتٍ وَحَبَّتَانِ إِضَافِيَّتَانِ. كَمِ الْمَجْمُوعُ؟');pair.tokens=[3,'plus',2,'equals']}else{pair.tokens=['count']}return pair}
  var q=Maths.make(p.level,p.n<3?p.n:p.round,p.n>=3&&p.n<6?'garden':p.place,lang,p.seed+p.n*3571);if(p.n>=3&&p.n<6&&q.kind==='count')q.icon='berry';return q
 }
 function status(){
@@ -167,9 +173,9 @@ function advance(){
  p.last=p.young?clues[p.n-1][p.pet]:rescueText[p.n-1];play('clue')
  }else if(p.n<=6){
  p.last=[
- ['Your little friend can stand!','Ton ami tient debout !','صديقك الصغير يستطيع الوقوف!'],
- ['Look! Your friend is following you.','Regarde ! Ton ami te suit.','انظر! صديقك يتبعك.'],
- ['Your friend found a path to a secret map!','Ton ami a trouvé un chemin vers une carte secrète !','اكتشف صديقك طريقًا إلى خريطة سرّية!']
+ ['Your little friend can stand!','Ton ami tient debout !','صَدِيقُكَ الصَّغِيرُ يَسْتَطِيعُ الْوُقُوفَ!'],
+ ['Look! Your friend is following you.','Regarde ! Ton ami te suit.','اُنْظُرْ! صَدِيقُكَ يَتْبَعُكَ.'],
+ ['Your friend found a path to a secret map!','Ton ami a trouvé un chemin vers une carte secrète !','اِكْتَشَفَ صَدِيقُكَ طَرِيقًا إِلَى خَرِيطَةٍ سِرِّيَّةٍ!']
  ][p.n-4];play('grow')
  }else{
  p.turn++;
@@ -218,7 +224,7 @@ function draw(q,solved){
  return '<div class="diagram '+style+' '+sizes(total)+'" dir="ltr">'+m+'</div>'+(eq?'<div class="eq" dir="ltr">'+eq.replace('?','<b>'+(solved?q.answer:'?')+'</b>')+'</div>':'')
 }
 function replay(q,solved){
- if(data.mute){toast(T('Sound is off','Son coupé','الصوت مغلق'));return}
+ if(data.mute){toast(T('Sound is off','Son coupé','الصَّوْتُ مُغْلَقٌ'));return}
  if(solved){
  var seq=[];
  if(q.kind==='count'){if($('result'))$('result').textContent='1';for(var i=1;i<=q.answer;i++)seq.push(i)}
@@ -248,34 +254,34 @@ function question(){
  var q=puzzle(),coop=view==='coop',solved=coop?coopRight:p.solved,typed=typeMode(),match=!coop&&!p.solo&&p.match;
  var who=coop?(!!coopStep===(p.age<=data.profiles[joining].age)?joining:index):index;
  var friend=data.profiles[who];if(!coop&&p.tried&&!solved)hint=true;
- var header=bar(coop?backButton(function(){nav('map')}):menuBtn(typed?'Y back':null),'<div class="level">'+ico('star')+txt(coop?T('Island ','Île ','جزيرة ')+num(who+1):level(p))+'</div>'+btn(typed?'B':'B 4',ico('sound')+(typed?k('B'):k(4)),function(){replay(q,solved)},'pill',T('Replay','Réécouter','أعد الصوت')));
+ var header=bar(coop?backButton(function(){nav('map')}):menuBtn(typed?'Y back':null),'<div class="level">'+ico('star')+txt(coop?T('Island ','Île ','جَزِيرَةٌ ')+num(who+1):level(p))+'</div>'+btn(typed?'B':'B 4',ico('sound')+(typed?k('B'):k(4)),function(){replay(q,solved)},'pill',T('Replay','Réécouter','أَعِدِ الصَّوْتَ')));
  var f='',result='',msg=q.prompt,ctl='',pic=p.n<3&&!coop?(p.young?art('egg'+p.pet,'questEgg'):'<div class="sos"><i></i><strong>SOS</strong></div>'):pet(friend.pet);
- if(coop&&coopStep===0)msg=T('How many berries can you find?','Combien de baies vois-tu ?','كم حبّة توت ترى؟');
+ if(coop&&coopStep===0)msg=T('How many berries can you find?','Combien de baies vois-tu ?','كَمْ حَبَّةَ تُوتٍ تَرَى؟');
  if(solved){
  result='<b id="result">'+q.answer+'</b>';
- ctl=next(T('Continue','Continuer','نكمل'),coop?function(){if(coopStep){p.decor.push('star');data.profiles[joining].decor.push('star');save();nav('map');toast(T('A star for each island!','Une étoile pour chaque île !','نجمة لكل جزيرة!'))}else{coopRight=false;coopStep=1;nav('coop')}}:advance);
+ ctl=next(T('Continue','Continuer','نُكْمِلُ'),coop?function(){if(coopStep){p.decor.push('star');data.profiles[joining].decor.push('star');save();nav('map');toast(T('A star for each island!','Une étoile pour chaque île !','نَجْمَةٌ لِكُلِّ جَزِيرَةٍ!'))}else{coopRight=false;coopStep=1;nav('coop')}}:advance);
  }else if(!p.solo&&!coop){
  if(q.kind==='count'&&p.n>=3&&p.level===1){
- if(match){msg=T('Point to the right number.','Montre le bon nombre.','أشِر إلى العدد الصحيح.');ctl=answerButtons(q,true)+next(T('Reveal','Vérifier','أظهر الإجابة'),function(){guess(q.answer)})}
- else{result='<b id="result">'+q.answer+'</b>';ctl=next(T('Find it','Retrouve-le','ابحث عنه'),function(){p.match=true;save();render()})}
- }else ctl=next(T('Reveal','Voir la réponse','أظهر الإجابة'),function(){guess(q.answer)})
+ if(match){msg=T('Point to the right number.','Montre le bon nombre.','أَشِرْ إِلَى الْعَدَدِ الصَّحِيحِ.');ctl=answerButtons(q,true)+next(T('Reveal','Vérifier','أَظْهِرِ الْإِجَابَةَ'),function(){guess(q.answer)})}
+ else{result='<b id="result">'+q.answer+'</b>';ctl=next(T('Find it','Retrouve-le','اِبْحَثْ عَنْهُ'),function(){p.match=true;save();render()})}
+ }else ctl=next(T('Reveal','Voir la réponse','أَظْهِرِ الْإِجَابَةَ'),function(){guess(q.answer)})
  }else if(typed){
  result='<b id="typed">'+(digit||'?')+'</b>';ctl=keypad()
  }else ctl=answerButtons(q,false);
- if(hint&&!solved)f=txt(T('Look again','Regarde encore','انظر مرة أخرى'));
- var meta=coop?T('Together','Ensemble','معًا'):p.n<6?roundTitle():tr(names[places.indexOf(p.place)]);
+ if(hint&&!solved)f=txt(T('Look again','Regarde encore','اُنْظُرْ مَرَّةً أُخْرَى'));
+ var meta=coop?T('Together','Ensemble','مَعًا'):p.n<6?roundTitle():tr(names[places.indexOf(p.place)]);
  var step=coop?coopStep:p.n<6?p.n%3:p.turn%3;
  var badge='<span class="progress">'+txt(meta)+' <i>'+(step+1)+' / '+(coop?2:3)+'</i></span>';
  return header+'<div class="lesson '+(solved?'solved ':'')+(hint?'hint ':'')+'"><div class="mascot">'+pic+'</div><div class="board">'+badge+'<h2>'+txt(msg)+'</h2>'+draw(q,solved)+'</div></div>'+
  '<div class="answer">'+result+ctl+'</div>'+(f?'<div class="hintText">'+f+'</div>':'')+
- (!coop&&!solved&&!typed?footer(btn('8',ico('back')+txt(T('Easier','Plus facile','أسهل'))+k(8),easier,'glass')+'<div class="spacer"></div>'+btn('9',txt(mode())+k(9),toggleMode,'glass')):'')
+ (!coop&&!solved&&!typed?footer(btn('8',ico('back')+txt(T('Easier','Plus facile','أَسْهَلُ'))+k(8),easier,'glass')+'<div class="spacer"></div>'+btn('9',txt(mode())+k(9),toggleMode,'glass')):'')
 }
 
-function mode(){return p.solo?T('Solo','Solo','وحدي'):T('Together','Ensemble','معًا')}
+function mode(){return p.solo?T('Solo','Solo','وَحْدِي'):T('Together','Ensemble','مَعًا')}
 function dismiss(){pop('')}
 function toggleMode(){p.solo=!p.solo;p.match=false;digit=p.typed='';save();dismiss();toast(mode())}
 function easier(){
- if(p.level===1||p.n<3){p.solo=false;p.match=false;p.streak=0;save();dismiss();toast(T('Count together','Comptons ensemble','لنعدّ معًا'));return}
+ if(p.level===1||p.n<3){p.solo=false;p.match=false;p.streak=0;save();dismiss();toast(T('Count together','Comptons ensemble','لِنَعُدَّ مَعًا'));return}
  setLevel(p.level-1)
 }
 function setLevel(n){p.level=n;p.round=p.n<3?p.n:0;p.tried=0;p.streak=0;p.match=p.solved=false;digit=p.typed='';save();dismiss();toast(level(p).replace(/<[^>]+>/g,''))}
@@ -285,55 +291,55 @@ function dialog(h,s,c,goBack){
 function overlay(){
  var s='',other=function(n){return function(){pop(n)}},close=other('options');
  if(over==='language'){
- s=['English','Français','العربية'].map(function(t,i){var a=['en','fr','ar'][i];return row(i+1,t,function(){data.lang=lang=a;save();dismiss()},a===lang)}).join('');
- return dialog(T('Language','Langue','اللغة'),s)
+ s=['English','Français','الْعَرَبِيَّةُ'].map(function(t,i){var a=['en','fr','ar'][i];return row(i+1,t,function(){data.lang=lang=a;save();dismiss()},a===lang)}).join('');
+ return dialog(T('Language','Langue','اللُّغَةُ'),s)
  }
  if(over==='options'){
- s=row(1,T('Resume','Continuer','نكمل'),dismiss)+row(2,mode()+' · '+T('Switch mode','Changer','تغيير النمط'),toggleMode)+row(3,level(p)+' · '+tr(skills[p.level-1]),other('levels'))+row(4,T('Language','Langue','اللغة'),other('language'))+row(5,T('Parent view','Suivi parental','متابعة الأهل'),other('progress'))+row(6,T('Switch island','Changer d’île','تغيير الجزيرة'),profiles);
- if(p.n>=6)s+=row(7,T('Map','Carte','الخريطة'),function(){play('map')});
- s+=row(8,T('Title screen','Accueil','البداية'),home)+row(9,T('Sound','Son','الصوت'),mute,!data.mute);
- hot.OK=dismiss;return dialog(T('Adventure menu','Menu de jeu','قائمة المغامرة'),'<div class="twocol">'+s+'</div>','wide')
+ s=row(1,T('Resume','Continuer','نُكْمِلُ'),dismiss)+row(2,mode()+' · '+T('Switch mode','Changer','تَغْيِيرُ النَّمَطِ'),toggleMode)+row(3,level(p)+' · '+tr(skills[p.level-1]),other('levels'))+row(4,T('Language','Langue','اللُّغَةُ'),other('language'))+row(5,T('Parent view','Suivi parental','مُتَابَعَةُ الْأَهْلِ'),other('progress'))+row(6,T('Switch island','Changer d’île','تَغْيِيرُ الْجَزِيرَةِ'),profiles);
+ if(p.n>=6)s+=row(7,T('Map','Carte','الْخَرِيطَةُ'),function(){play('map')});
+ s+=row(8,T('Title screen','Accueil','الْبِدَايَةُ'),home)+row(9,T('Sound','Son','الصَّوْتُ'),mute,!data.mute);
+ hot.OK=dismiss;return dialog(T('Adventure menu','Menu de jeu','قَائِمَةُ الْمُغَامَرَةِ'),'<div class="twocol">'+s+'</div>','wide')
  }
  if(over==='levels'){
  var page=p.level>5?1:0;
  if(window.levelPage!==undefined)page=window.levelPage;
  s=skills.map(function(a,i){return Math.floor(i/5)!==page?'':row(i%5+1,num(i+1)+' · '+tr(a),function(){window.levelPage=undefined;setLevel(i+1)},p.level===i+1)}).join('')+row(6,page?'1 – 5':'6 – 10',function(){window.levelPage=1-page;render()});
- return dialog(T('Choose level','Choisir le niveau','اختر المستوى'),s,'',close)
+ return dialog(T('Choose level','Choisir le niveau','اِخْتَرِ الْمُسْتَوَى'),s,'',close)
  }
  if(over==='parents'){
- s='<p>'+txt(T('Choose an age to start. In Together mode, tell the story and press OK to count aloud. Solo mode reads each puzzle.','Choisis un âge. En mode Ensemble, raconte l’histoire et appuie sur OK pour compter. En solo, la question est lue.','اختر العمر. في اللعب معًا احكِ القصة واضغط OK للعدّ بصوت عالٍ. في اللعب الفردي يُقرأ السؤال.'))+'</p><p>'+txt(T('Use 0 for the game menu and 8 for easier puzzles. Progress stays in this browser.','0 ouvre le menu et 8 simplifie les exercices. La progression reste dans ce navigateur.','يفتح 0 القائمة ويُسهّل 8 التمارين. يُحفظ التقدّم في هذا المتصفّح.'))+'</p>';
- s+=data.profiles.map(function(a,i){return row(i+1,T('Island ','Île ','جزيرة ')+num(i+1)+' · '+level(a),function(){index=i;p=a;pop('progress')})}).join('');
- return dialog(T('For parents','Pour les parents','للأهل'),s,'wide')
+ s='<p>'+txt(T('Choose an age to start. In Together mode, tell the story and press OK to count aloud. Solo mode reads each puzzle.','Choisis un âge. En mode Ensemble, raconte l’histoire et appuie sur OK pour compter. En solo, la question est lue.','اِخْتَرِ الْعُمُرَ. فِي اللَّعِبِ مَعًا اِحْكِ الْقِصَّةَ وَاضْغَطْ OK لِلْعَدِّ بِصَوْتٍ عَالٍ. فِي اللَّعِبِ الْفَرْدِيِّ يُقْرَأُ السُّؤَالُ.'))+'</p><p>'+txt(T('Use 0 for the game menu and 8 for easier puzzles. Progress stays in this browser.','0 ouvre le menu et 8 simplifie les exercices. La progression reste dans ce navigateur.','يَفْتَحُ 0 الْقَائِمَةَ وَيُسَهِّلُ 8 التَّمَارِينَ. يُحْفَظُ التَّقَدُّمُ فِي هَذَا الْمُتَصَفِّحِ.'))+'</p>';
+ s+=data.profiles.map(function(a,i){return row(i+1,T('Island ','Île ','جَزِيرَةٌ ')+num(i+1)+' · '+level(a),function(){index=i;p=a;pop('progress')})}).join('');
+ return dialog(T('For parents','Pour les parents','لِلْأَهْلِ'),s,'wide')
  }
  if(over==='progress'){
- s='<div class="stats"><div>'+[T('Skill','Compétence','المهارة'),T('Together','Ensemble','معًا'),T('First try','Du premier coup','من أول مرة'),T('With help','Avec aide','بمساعدة')].map(txt).join('')+'</div>';
+ s='<div class="stats"><div>'+[T('Skill','Compétence','الْمَهَارَةُ'),T('Together','Ensemble','مَعًا'),T('First try','Du premier coup','مِنْ أَوَّلِ مَرَّةٍ'),T('With help','Avec aide','بِمُسَاعَدَةٍ')].map(txt).join('')+'</div>';
  s+=skills.map(function(a,i){var z=p.stats[i+1]||{};return '<div class="'+(i+1===p.level?'active':'')+'">'+txt(num(i+1)+' · '+tr(a))+'<b>'+(z.together||0)+'</b><b>'+(z.first||0)+'</b><b>'+(z.help||0)+'</b></div>'}).join('')+'</div>';
- return dialog(T('Island ','Île ','جزيرة ')+num(index+1)+' · '+level(p),s,'wide',function(){if(view==='title'){index=-1;p=null;pop('parents')}else close()})
+ return dialog(T('Island ','Île ','جَزِيرَةٌ ')+num(index+1)+' · '+level(p),s,'wide',function(){if(view==='title'){index=-1;p=null;pop('parents')}else close()})
  }
  if(over==='album'){
- s='<div class="collection">'+pets.map(function(v,i){return p.found.indexOf(i)!==-1?art(v):art('egg'+i,'locked')}).join('')+'</div><p>'+txt(T('Friends','Amis','الأصدقاء')+' '+num(p.found.length+' / 5')+' · '+T('Mysteries solved','Mystères résolus','ألغاز محلولة')+' '+num(p.book))+'</p>';
- if(p.history.length)s+='<p>'+txt(tr(p.history[p.history.length-1]))+'</p>';return dialog(T('My album','Mon album','ألبومي'),s,'wide')
+ s='<div class="collection">'+pets.map(function(v,i){return p.found.indexOf(i)!==-1?art(v):art('egg'+i,'locked')}).join('')+'</div><p>'+txt(T('Friends','Amis','الْأَصْدِقَاءُ')+' '+num(p.found.length+' / 5')+' · '+T('Mysteries solved','Mystères résolus','أَلْغَازٌ مَحْلُولَةٌ')+' '+num(p.book))+'</p>';
+ if(p.history.length)s+='<p>'+txt(tr(p.history[p.history.length-1]))+'</p>';return dialog(T('My album','Mon album','أَلْبُومِي'),s,'wide')
  }
  if(over==='house'){
  var things=['leaf','star','shell','crystal','berry','snowflake'];
  s='<div class="room">'+pet(p.pet)+p.decor.slice(-6).map(function(it,i){return '<div class="trinket t'+i+'">'+item(it)+'</div>'}).join('')+'</div>';
  if(p.house<Math.floor(p.n/3)){
  s+='<div class="gifts">'+things.slice(p.house%2*3,p.house%2*3+3).map(function(a,i){return btn(i+1,k(i+1)+item(a),function(){p.decor.push(a);p.house++;save();render()},'row')}).join('')+'</div>';
- }else s+='<p>'+txt(T('A new decoration every three games.','Une décoration tous les trois jeux.','زينة جديدة بعد كل ثلاث ألعاب.'))+'</p>';
- return dialog(T('My treehouse','Ma cabane','بيتي'),s,'wide')
+ }else s+='<p>'+txt(T('A new decoration every three games.','Une décoration tous les trois jeux.','زِينَةٌ جَدِيدَةٌ بَعْدَ كُلِّ ثَلَاثِ أَلْعَابٍ.'))+'</p>';
+ return dialog(T('My treehouse','Ma cabane','بَيْتِي'),s,'wide')
  }
  if(over==='family'){
- if(data.profiles.length<2)s=row(1,T('Create a second island','Créer une autre île','أنشئ جزيرة ثانية'),function(){choose(1)});
- else s=row(1,T('Send a gift','Envoyer un cadeau','أرسل هدية'),other('chooseGift'))+row(2,T('Team puzzle','Défi en équipe','لغز مشترك'),other('chooseTeam'));
- return dialog(T('Family play','En famille','لعب عائلي'),s)
+ if(data.profiles.length<2)s=row(1,T('Create a second island','Créer une autre île','أَنْشِئْ جَزِيرَةً ثَانِيَةً'),function(){choose(1)});
+ else s=row(1,T('Send a gift','Envoyer un cadeau','أَرْسِلْ هَدِيَّةً'),other('chooseGift'))+row(2,T('Team puzzle','Défi en équipe','لُغْزٌ مُشْتَرَكٌ'),other('chooseTeam'));
+ return dialog(T('Family play','En famille','لَعِبٌ عَائِلِيٌّ'),s)
  }
  if(over==='chooseTeam'||over==='chooseGift'){
- data.profiles.forEach(function(a,i){if(i!==index)s+=row(i+1,T('Island ','Île ','جزيرة ')+num(i+1),function(){joining=i;if(over==='chooseTeam'){coopStep=0;coopRight=false;nav('coop')}else pop('gift')})});
- return dialog(T('Choose an island','Choisis une île','اختر جزيرة'),s,'',other('family'))
+ data.profiles.forEach(function(a,i){if(i!==index)s+=row(i+1,T('Island ','Île ','جَزِيرَةٌ ')+num(i+1),function(){joining=i;if(over==='chooseTeam'){coopStep=0;coopRight=false;nav('coop')}else pop('gift')})});
+ return dialog(T('Choose an island','Choisis une île','اِخْتَرْ جَزِيرَةً'),s,'',other('family'))
  }
  if(over==='gift'){
- s='<div class="gifts">'+['star','crystal','shell'].map(function(a,i){return btn(i+1,k(i+1)+item(a),function(){var friend=data.profiles[joining];friend.inbox.push(a);friend.inbox=friend.inbox.slice(-4);friend.decor.push(a);save();dismiss();toast(T('Gift delivered!','Cadeau livré !','وصلت الهدية!'))},'row')}).join('')+'</div>';
- return dialog(T('Choose a gift','Choisis un cadeau','اختر هدية'),s)
+ s='<div class="gifts">'+['star','crystal','shell'].map(function(a,i){return btn(i+1,k(i+1)+item(a),function(){var friend=data.profiles[joining];friend.inbox.push(a);friend.inbox=friend.inbox.slice(-4);friend.decor.push(a);save();dismiss();toast(T('Gift delivered!','Cadeau livré !','وَصَلَتِ الْهَدِيَّةُ!'))},'row')}).join('')+'</div>';
+ return dialog(T('Choose a gift','Choisis un cadeau','اِخْتَرْ هَدِيَّةً'),s)
  }
 }
 function render(){
@@ -350,7 +356,7 @@ function render(){
  else html=sceneCard();
  if(over){hot={};html='<div class="inactive" inert aria-hidden="true">'+html+'</div>'+overlay()}
  land.className=scene();ui.className=view;ui.innerHTML=html;
- if(volatile)ui.insertAdjacentHTML('beforeend','<span class="warning">'+txt(T('Saving unavailable','Sauvegarde indisponible','الحفظ غير متاح'))+'</span>');
+ if(volatile)ui.insertAdjacentHTML('beforeend','<span class="warning">'+txt(T('Saving unavailable','Sauvegarde indisponible','الْحِفْظُ غَيْرُ مُتَاحٍ'))+'</span>');
  if(!over&&(view==='question'||view==='coop')){
  var q=puzzle(),done=view==='coop'?coopRight:p.solved;
  if(done){ui.insertAdjacentHTML('beforeend','<div class="prize">'+[1,2,3,4,5,6].map(function(){return ico('star')}).join('')+'</div>')}
