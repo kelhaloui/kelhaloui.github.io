@@ -19,8 +19,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: |
-          python -m pip install --only-binary=:all: numpy==2.2.6 onnxruntime==1.22.1 lameenc==1.8.1
-      - run: python tools/wonder-piper/compare.py
+          python -m pip install --only-binary=:all: numpy==2.2.6 onnxruntime==1.22.1 lameenc==1.8.1 soundfile==0.13.1
+      - run: python tools/wonder-piper/finish.py
       - uses: actions/upload-artifact@v4
         with:
           name: wonder-piper-mp3
@@ -38,12 +38,12 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: wonder-piper-mp3
-          path: tools/wonder-piper/checks/
+          path: wonder-island/sound/piper/
       - name: Save generated recordings for review on the audio branch
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- tools/wonder-piper/checks/
+          git add -- wonder-island/sound/piper/
           git diff --cached --quiet && exit 0
           git commit -m "Render and validate Wonder Island Piper audio"
           git push origin HEAD:refs/heads/build/wonder-piper-1.1.0
