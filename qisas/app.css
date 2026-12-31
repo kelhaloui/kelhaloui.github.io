@@ -395,3 +395,96 @@ html{scroll-padding-bottom:calc(var(--strip) + 16px)}
 .solo .ayah{line-height:1.97}
 @media(min-width:851px) and (min-height:801px){.reader .sentence:not(.hasAyah){line-height:1.88}}
 @media(max-width:680px){.reader .pageText .hasAyah{line-height:1.94}}
+
+/* Illustrated reading layouts */
+.mini .navbar{width:95%;max-width:1680px;padding:6px 0;min-height:60px}
+.mini:before{background:linear-gradient(90deg,#051e4c8c,#0b365c40,#041c4995)}
+.mini h2{font-size:clamp(23px,2.2vw,40px)}
+body.readerKeys{padding-bottom:var(--strip)}
+.shell.reader{width:95%;max-width:1680px;padding:1.35vh 0 0}
+.reader .panel{padding:1.65vh 2.1% 1.4vh}
+.reader .chapter-id{gap:14px}
+.bookIcon{display:flex;align-items:center;justify-content:center;border-radius:15px;width:49px;height:49px;flex:none;background:#e1f3ed;color:#08736e;font-size:22px}
+.reader .meta{font-size:clamp(13px,1.1vw,18px);line-height:1.5;color:var(--teal)}
+.reader .readhead{flex-wrap:nowrap;gap:8px}
+.reader .readhead h1{font-size:clamp(25px,2.45vw,40px);line-height:1.5}
+.reader .meter{margin:1vh 0 0;height:6px}
+.readingRow{display:flex;width:100%;align-items:center;min-height:var(--readingHeight,50vh);gap:min(2.2vw,42px);padding:6px 0}
+.reader .readingRow .pageText{flex:1 1 auto;min-width:0;padding:0;margin:0;min-height:0;align-self:center;gap:7px}
+.readingRow .scenePic{padding:0;display:block;width:var(--photo,min(36vw,48vh));height:var(--photo,min(36vw,48vh));margin:0;flex:none}
+.scenePic img{object-fit:contain;display:block;width:100%;height:100%;border-radius:clamp(14px,1.6vw,28px)}
+.readingRow.above{flex-direction:column-reverse;justify-content:center;gap:8px}
+.reader .readingRow.above .pageText{flex:none;width:100%}
+.reader .pageText .sentence{line-height:1.79}
+.reader .pageText .sentence.hasAyah{line-height:1.98}
+.reader .pageText .singleWord{white-space:nowrap;overflow-wrap:normal;min-height:0}
+.reader .bottomRow{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:1.3vh}
+.reader .bottomRow .gamebar,.reader .bottomRow .actions{margin:0;padding:0;gap:9px;flex-wrap:nowrap;border:0}
+.reader .bottomRow button{margin:0;min-height:40px;font-size:clamp(14px,1.24vw,19px);padding:7px 14px}
+.reader .pageIndex{white-space:nowrap;font-size:clamp(14px,1.27vw,18px);min-width:5.6em}
+.gamebar .turnPage{min-width:6em}
+.dialog .miniScene{display:flex;align-items:center;justify-content:center;gap:12px;border:1px solid var(--line);background:var(--sand);border-radius:14px;padding:8px;margin:10px 0;direction:ltr}
+.miniScene.above{flex-direction:column;gap:4px}
+.miniScene div{width:62%;font:700 20px/1.5 Naskh,serif;text-align:center;direction:rtl}
+.miniScene span{display:block;height:4px;background:#b1c9ca;border-radius:3px;max-width:85%;margin:5px auto}
+.miniScene span+span+span{width:58%}
+.miniScene img{display:block;width:81px;aspect-ratio:1;object-fit:contain;border-radius:10px}
+.miniScene.above img{width:60px}
+.thumb{display:block;position:relative;width:clamp(74px,6vw,108px);height:clamp(66px,8.8vh,100px);flex-shrink:0;border-radius:12px;background-position:center;background-size:cover}
+.lesson .thumb .cap{position:absolute;top:4px;right:4px;font-size:15px;width:1.7em;height:1.7em;border-radius:8px}
+.lessons .lesson{padding:9px;gap:12px}
+.lesson .lessonTitle{line-height:1.5}
+
+
+
+@media(min-width:851px) and (max-width:1110px){
+.reader .bottomRow button{padding:6px 9px;font-size:13px}
+.reader .bottomRow .actions{gap:4px}
+.reader .readhead h1{font-size:23px}
+.reader .modes button{font-size:14px;padding:6px 8px}
+.reader .pageIndex{min-width:auto}
+}
+@media(max-width:850px){
+.reader .readingRow.beside{flex-direction:column-reverse;justify-content:center;gap:8px}
+.reader .readingRow.beside .pageText{flex:none;width:100%}
+.reader .readhead{flex-wrap:wrap;gap:7px}
+.reader .readhead .chapter-id{gap:9px}
+.reader .readhead .chapter-id h1{font-size:23px}
+.reader .bookIcon{width:40px;height:40px;border-radius:11px;font-size:18px}
+.reader .bottomRow .actions .shortkeys{display:none}
+.reader .bottomRow button{font-size:14px;min-height:36px;padding:4px 9px}
+.reader .bottomRow .actions,.reader .bottomRow .gamebar{gap:5px}
+.mini h2{font-size:22px}
+}
+@media(max-width:680px){
+.reader .modes{width:100%;min-height:36px}
+.reader .modes button{min-height:32px}
+.reader .bottomRow{flex-direction:column-reverse;gap:5px;padding-top:5px}
+.reader .bottomRow .gamebar{justify-content:space-between;width:100%}
+.reader .bottomRow .actions{display:none}
+.reader .panel{padding:10px 3%}
+.reader .meter{height:4px;margin:5px 0 0}
+.reader .readhead h1{font-size:21px}
+.reader .meta{font-size:12px}
+.reader .readhead{justify-content:center}
+.reader .readingRow{padding:5px 0}
+.mini .navbar{min-height:51px}
+.reader .pageText .sentence{line-height:1.76}
+.reader .pageText .sentence.hasAyah{line-height:1.91}
+.reader .chapter-id{text-align:center}
+.dialog .selects button{font-size:14px;padding:6px 9px}
+}
+@media(min-width:851px) and (max-height:700px){
+.mini .navbar{min-height:48px;padding:4px 0}
+.reader .panel{padding-top:7px;padding-bottom:7px}
+.reader .readhead h1{font-size:23px}
+.reader .readhead .meta{font-size:12px}
+.reader .bottomRow button{min-height:36px;padding:4px 12px}
+.reader .bottomRow{padding-top:6px}
+}
+
+.reader .scenePic{overflow:hidden;border-radius:clamp(14px,1.6vw,28px)}
+.reader .readhead .chapter-id{min-width:0}
+.reader .readhead .modes{flex:none}
+.reader .chapter-id h1{overflow-wrap:anywhere}
+@media(max-width:520px){.lessons .lesson{gap:9px}.lessons .lessonTitle{min-width:0}.lessons .lesson .thumb{width:67px;height:67px}.reader .modes button{padding:5px 4px}}
