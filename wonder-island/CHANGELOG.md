@@ -1,5 +1,19 @@
 # Wonder Island
 
+## 1.3.0 · 31 December 2026
+
+[Play Wonder Island](https://kelhaloui.github.io/wonder-island/?v=1.3.0) · [Listen and save MP3s](https://kelhaloui.github.io/wonder-island/sound/?v=1.3.0)
+
+- Replaced the 564 in-game voice clips and nine sample recordings with MP3s generated using [edge-tts](https://github.com/rany2/edge-tts). The voices are Hamed (Saudi Arabic), Sonia (British English) and Denise (French).
+- Each language has 101 numbers from 0 to 100, 27 maths cues, 41 story lines and 19 hints or encouragements. The speech input spells out the numbers in each language and uses vowelled Arabic, including ثَلَاثَة.
+- Number prompts use a slower pace. Success lines have a brighter pitch. Replay and animation cues follow the new audio clips.
+- The listening page offers individual MP3 downloads. The TV plays prerecorded sound from this website. Generating speech used only the public scripts. No profiles or progress were sent for narration.
+- The old audio remains available to earlier cached versions. The game retains its existing controls and saved islands.
+
+### Checks for 1.3.0
+
+Decoded all 564 game clips and checked the sample files and MP3 downloads. Reviewed Arabic number and operator pronunciation, including ثَلَاثَة. Tested audio timing, replay, TV controls, saved profiles and HTML audio fallback in Chromium. A physical VIDAA TV was unavailable.
+
 ## 1.2.0 · 31 December 2026
 
 [Play Wonder Island](https://kelhaloui.github.io/wonder-island/?v=1.2.0) · [Play or download the new feedback clips](https://kelhaloui.github.io/wonder-island/sound/?v=1.2.0#feedback)
