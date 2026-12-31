@@ -1,0 +1,23 @@
+name: Wonder Island game art
+on:
+  push:
+    branches: ['build/wonder-art-150']
+    paths: ['tools/art/*', '.github/workflows/wonder-art-150.yml']
+permissions:
+  contents: write
+jobs:
+  artwork:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save sharp@0.34.5
+      - run: node tools/art/pack.cjs
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add wonder-island/art/
+          git diff --cached --stat
+          git diff --cached --quiet && exit 0
+          git commit -m 'Pack walking cycles, winged companions and trail backgrounds'
+          git push origin HEAD:refs/heads/build/wonder-art-150
