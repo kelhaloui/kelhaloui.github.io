@@ -1,0 +1,92 @@
+{
+  "fishOnly": [
+    "How many fish can you see?",
+    "Combien de poissons vois-tu ?",
+    "كَمْ سَمَكَةً تَرَى؟"
+  ],
+  "starsOnly": [
+    "How many stars can you see?",
+    "Combien d’étoiles vois-tu ?",
+    "كَمْ نَجْمَةً تَرَى؟"
+  ],
+  "beforeNum": [
+    "Which number comes just before?",
+    "Quel nombre vient juste avant ?",
+    "مَا الْعَدَدُ الَّذِي يَأْتِي قَبْلَ هَذَا الْعَدَدِ مُبَاشَرَةً؟"
+  ],
+  "afterNum": [
+    "Which number comes just after?",
+    "Quel nombre vient juste après ?",
+    "مَا الْعَدَدُ الَّذِي يَأْتِي بَعْدَ هَذَا الْعَدَدِ مُبَاشَرَةً؟"
+  ],
+  "oneMore": [
+    "What is one more than this number?",
+    "Si tu ajoutes un, combien obtiens-tu ?",
+    "إِذَا أَضَفْنَا وَاحِدًا إِلَى هَذَا الْعَدَدِ، فَكَمْ يُصْبِحُ؟"
+  ],
+  "oneLess": [
+    "What is one less than this number?",
+    "Si tu enlèves un, combien reste-t-il ?",
+    "إِذَا طَرَحْنَا وَاحِدًا مِنْ هَذَا الْعَدَدِ، فَكَمْ يَبْقَى؟"
+  ],
+  "patternNext": [
+    "Which shape comes next?",
+    "Quelle forme vient ensuite ?",
+    "مَا الشَّكْلُ التَّالِي؟"
+  ],
+  "doubleNum": [
+    "What is double this number?",
+    "Quel est le double de ce nombre ?",
+    "مَا ضِعْفُ هَذَا الْعَدَدِ؟"
+  ],
+  "countPairs": [
+    "How many in each of two equal groups?",
+    "Deux groupes égaux. Combien dans chacun ?",
+    "كَمْ فِي كُلِّ مَجْمُوعَةٍ إِذَا قَسَمْنَا بِالتَّسَاوِي بَيْنَ مَجْمُوعَتَيْنِ؟"
+  ],
+  "makeTen": [
+    "How many more do we need to make ten?",
+    "Combien faut-il ajouter pour faire dix ?",
+    "كَمْ نُضِيفُ لِنَصِلَ إِلَى عَشَرَةٍ؟"
+  ],
+  "shape0": [
+    "A circle!",
+    "Un cercle !",
+    "دَائِرَةٌ!"
+  ],
+  "shape1": [
+    "A square!",
+    "Un carré !",
+    "مُرَبَّعٌ!"
+  ],
+  "shape2": [
+    "A triangle!",
+    "Un triangle !",
+    "مُثَلَّثٌ!"
+  ],
+  "grow6": [
+    "Ready to explore!",
+    "En route pour l’aventure !",
+    "هَيَّا نَسْتَكْشِفُ الْجَزِيرَةَ!"
+  ],
+  "grow9": [
+    "Look! Your friend has grown!",
+    "Regarde, ton ami a grandi !",
+    "اُنْظُرْ! لَقَدْ كَبِرَ صَدِيقُكَ!"
+  ],
+  "grow12": [
+    "Your friend can fly!",
+    "Ton ami peut voler !",
+    "صَدِيقُكَ يَسْتَطِيعُ الطَّيَرَانَ!"
+  ],
+  "grow18": [
+    "You found the magic crown!",
+    "Tu as trouvé la couronne magique !",
+    "وَجَدْتَ التَّاجَ السِّحْرِيَّ!"
+  ],
+  "grow27": [
+    "Look at that rainbow trail!",
+    "Regarde cet arc-en-ciel !",
+    "اُنْظُرْ إِلَى قَوْسِ قُزَحَ!"
+  ]
+}
