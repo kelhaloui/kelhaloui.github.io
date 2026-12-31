@@ -1,0 +1,36 @@
+name: Check public TV app audio
+on:
+  push:
+    branches: ['build/wonder-ask-140']
+    paths: ['.github/workflows/check-tv-audio.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - name: Compare deployed pages, scripts and MP3s with release files
+        run: |
+          python -u - <<'PY'
+          import hashlib, time, concurrent.futures as pool, urllib.request
+          expected={"index.html":"9b99314cdcc63f3a93e1fb75a8bd39097fbee06c","qisas/index.html":"41107d9312b3689685ec5afe8fc1927cd1afbb8c","qisas/app.js":"07f96fb1b971d5712ef58c0c1627c43fe537af7f","qisas/narration.js":"bc73baa7ce306b18212b0149de75513ec225654e","qisas/audio/cues.js":"d817747d5c62dce925feb0d4f2c12d92045af6ef","qisas/audio/1.mp3":"facab24473c13f7379f3767d0746597fdfb37b92","qisas/audio/62.mp3":"ebb5d24fdba729981c0ceca4628e73c4f98ecd8a","qisas/audio/139.mp3":"08128becbbb536525eac8693feaa989ef14333db","read/index.html":"16515512e15838b0576eafbc3a43a2c80e6b0582","read/sw.js":"a00b1a65bec58829298051e0f4b87f99aeb9a85f","read/reader.js":"efccd40112d0fd46a3bac484a408b52b50dbeb5f","read/version.js":"dcd0ca7f4dc536d1498ee6f989d26f8dd93979c3","read/audio/edge.js":"940d6835e913c78c160b0797458fe415a2fe35d4","read/audio/edge/0032.mp3":"2a6c17796859303f9bbaa5a974a7119ace002f0c","read/audio/edge/0625.mp3":"91521b8857cc3323efa9ca68c45b62182d2c6750","read/audio/edge/g00.mp3":"6cf3733cf0294e5c33a116fae9d9879ddf03672b","read/audio/edge/g12.mp3":"698e15001cbb766ea5303bc16f1dee6bee233652","wonder-island/index.html":"a82268f18992fb7b0acbd7b1124ef2be1116cb72","wonder-island/app.js":"dae7b225e835de8df529f3811fd2dafc7c774901","wonder-island/voice.js":"e965e9c756587b15fd3d8d9a13b3d8c5a34d25b4","wonder-island/questions.js":"17a9d305606b3ebd3c9623e8c9245b719c02a105","wonder-island/sound/index.html":"acd3bf374572bbc227a0ec1532740bc168279ed5","wonder-island/sound/edge/arask0.mp3":"4e375436b1b2fd948961ccf9872b8d215701f0ae","wonder-island/sound/edge/enask0.mp3":"173c2c150efa31254864d9c9e570b2160969fab1","wonder-island/sound/edge/frask0.mp3":"b3bd00b25f92f8203ae0db246d5c7551fab89478","ayah/270/index.html":"e5c7cef58bada2f2aed22c82b43209107c3251cd","ayah/index.html":"b30a9e3392bfa4a5f9b06fec9572bdfdc0c02483","ayah/270/app.js":"0667a9134111197337b701caf3b7b4f92c2dd727","ayah/words-180/252.mp3":"b3d082eca5d3268a6a6f9bfb0c9eb1931b306477","quran/index.html":"179c382a538172d91fad6a1d6777ca06f0279c17","quran/app.js":"a504eefd5d4d24e65040e0791ae05a46dc550c85","quran/guide/link.mp3":"5cc66dc41060fd932bf6bf476b023c6881604d83","quran/guide/home.mp3":"208d9524068fedbfb040307d38c6a55517a24f6d"}
+          def test(path):
+              url='https://kelhaloui.github.io/'+path+'?check='+expected[path][:12]
+              try:
+                  with urllib.request.urlopen(url,timeout=15) as res:
+                      data=res.read()
+                      if path.endswith('.mp3') and 'audio/' not in res.headers.get('Content-Type',''): return False
+                  return hashlib.sha1(('blob %d\0'%len(data)).encode()+data).hexdigest()==expected[path]
+              except Exception as e:
+                  print('GET',path,type(e).__name__)
+                  return False
+          todo=list(expected)
+          for i in range(10):
+              with pool.ThreadPoolExecutor(4) as workers:
+                  todo=[p for p,ok in zip(todo,workers.map(test,todo)) if not ok]
+              print('Matched',len(expected)-len(todo),'of',len(expected),'remaining',todo[:6])
+              if not todo:break
+              time.sleep(12)
+          assert not todo
+          PY
