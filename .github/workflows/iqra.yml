@@ -1,0 +1,29 @@
+name: Inspect isolated letter and vowel recordings
+on:
+  push:
+    branches: ['build/iqra-inspection']
+    paths: ['tools/iqra/**', '.github/workflows/iqra.yml', 'read/reader.js']
+permissions:
+  contents: write
+jobs:
+  audio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Generate and check I Read audio
+        run: |
+          python -m pip -q install 'edge-tts==7.4.3' 'imageio-ffmpeg==0.6.0' numpy
+          python -u tools/iqra/check.py
+      - name: Save results on build branch
+        if: success() || failure()
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add tools/audio-check/
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -qm 'Save verified I Read speech and quality checks'
+          git push origin HEAD:refs/heads/build/iqra-inspection
