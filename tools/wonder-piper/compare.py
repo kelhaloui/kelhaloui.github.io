@@ -128,41 +128,26 @@ def render(row):
         data.append(silence(.22))
         return encode(np.concatenate(data), hz)
 
-    small = [str(n) for n in range(11)] + ['100']
-    words = [row['track'][k].rstrip('.') for k in small]
-    for n, (start, end, fraction) in enumerate([
-            ('ʔalʕˈadadu, ', '.', .56), ('hˈajːa naʕˈudːu, ', '.', .63),
-            ('', ', ʔˈaħsanta!', .45), ('', ', wˈaːħid.', .5),
-            ('ʔˈaʕid, ', '.', .47), ('', '. wˈaːħid.', .51)], start=6):
-        cache.clear()
-        series = []
-        for i, word in enumerate(words):
-            if i == 0 and n%2 == 0:
-                word = 'sˤˈifru'
-            if i == 2 and n%2 == 0:
-                word = 'ʔiθnˈaːn'
-            if i in (3,4,5,6,7,8,9,10,11) and n in (7,10):
-                word += 'h'
-            if i == 11 and n in (8,9):
-                word = 'mˈiʔa'
-            series.append(start + word + end)
-        preview_pcm = []
+    for n, prefix in enumerate(['hˈajːa naʕˈudːu, ', 'qˈul. ', 'hˈajːa naʕˈudːu. ', 'ʔˈaktub, '], start=12):
+        arr = []
         all_pcm = {}
-        for key, ipa in zip(small, series):
-            full = sentence(ipa)
+        for num, word in enumerate(['sˤˈifr', 'sˤˈifrː','sˤˈifru','sˤˈifrun','sˤˈifir','sˈitːa','sˈitːah','sˈitta']):
+            full = sentence(prefix + word + '.')
             step = round(hz * .01)
             bins = len(full) // step
             energy = np.abs(full[:bins*step].reshape(-1, step).astype(float)).mean(1)
-            envelope = np.convolve(energy, np.ones(6)/6, mode='same')
-            score = np.log(envelope + 2) + 32 * (np.arange(bins)/bins - fraction)**2
-            cut = (round(bins*.25) + np.argmin(score[round(bins*.25):round(bins*.75)])) * step
-            clip = (full[cut:] if start else full[:cut]).copy()
+            envelope = np.convolve(energy, np.ones(4)/4, mode='same')
+            target = .56 if n in (12,14) else .36
+            score = np.log(envelope + 2) + 26 * (np.arange(bins)/bins - target)**2
+            last = min(round((target+.11)*bins),bins - 45)
+            first = max(10,round((target-.23)*bins))
+            cut = (first + np.argmin(score[first:max(first+1,last)])) * step
+            clip = full[cut:].copy()
             fade = np.linspace(0, 1, round(.01 * hz))
             clip[:len(fade)] = np.round(clip[:len(fade)] * fade)
-            clip[-len(fade):] = np.round(clip[-len(fade):] * fade[::-1])
-            all_pcm[key] = clip
-            preview_pcm += [silence(.33), clip]
-        (OUT / f'reading-{n}.mp3').write_bytes(encode(np.concatenate(preview_pcm), hz))
+            all_pcm[str(num)] = clip
+            arr += [silence(.35), clip]
+        (OUT / f'reading-{n}.mp3').write_bytes(encode(np.concatenate(arr), hz))
         np.savez_compressed(OUT / f'reading-{n}.npz', **all_pcm)
 
 
