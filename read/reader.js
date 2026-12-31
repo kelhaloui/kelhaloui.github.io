@@ -168,6 +168,7 @@ function study(){
  const title=review?tr('للمراجعة','Review'):t(levels[c.lv]);
  const letter=currentLetter(c);
  const sounds=c.lv===0;
+ const guide=opt.sound?btn('guide',icon('speak')+'<bdi>6</bdi>'+'<span>'+tr('التَّوْجِيهُ','Guide')+'</span>','link','aria-keyshortcuts="6" aria-label="'+tr('اسْتَمِعْ إِلَى شَرْحِ التَّمْرِينِ','Hear the exercise instructions in Arabic')+'"'):'';
  const label=sounds?'':nameFor(c);
  const book=(c.ex||groupWords(c))&&back&&opt.example&&opt.sound;
  const id=c.ex?c.ex[2]:c.pic;
@@ -178,7 +179,7 @@ function study(){
  '<div class="line'+(letter?' has-letter':'')+'">'+btn('pick','<span>'+title+'</span>','link')+letter+btn('browse','<bdi>'+num(n)+' '+tr('من','of')+' '+num(count)+'</bdi>'+icon('level'),'count link','title="'+tr('اختر بطاقة','Choose a card')+'"')+'</div>'+
  '<div class="meter"><div style="width:'+100*n/count+'%"></div></div>'+
  '<div class="front">'+(label?'<span class="tag">'+label+'</span>':'')+'<div class="printed" id="card" tabindex="0" role="button" data-act="card" aria-live="polite" dir="rtl" lang="ar">'+printed(c)+'</div></div>'+
- '<div class="marks">'+btn('star',icon('star')+(kid.stars[c.id]?tr('أتقنتها','Mastered'):tr('قرأتُها','I can read it')),'master',pressed(kid.stars[c.id]))+btn('review',icon('review')+(kid.review[c.id]?tr('للمراجعة','Saved for review'):tr('أراجعها','Practise again')),'again',pressed(kid.review[c.id]))+'</div></article>'+
+ '<div class="marks">'+btn('star',icon('star')+(kid.stars[c.id]?tr('أتقنتها','Mastered'):tr('قرأتُها','I can read it')),'master',pressed(kid.stars[c.id]))+guide+btn('review',icon('review')+(kid.review[c.id]?tr('للمراجعة','Saved for review'):tr('أراجعها','Practise again')),'again',pressed(kid.review[c.id]))+'</div></article>'+
  (fullCard?'':btn('hint',clue(c),'hint'+(back?' open':'')+(coloured?' with-picture':''),'style="--tint:'+(coloured?coloured.theme:'#e5f0e4')+'" aria-label="'+(book?(groupWords(c)?tr('استمع إلى الكلمات','Hear the words'):tr('استمع إلى الكلمة','Hear the word')):back?tr('إخفاء','Hide'):tr('اقلب البطاقة','Flip card'))+'"'))+'</section>'+
  '<div class="actions">'+btns.map(([key,name],i)=>((sounds&&i===2)||(i===3&&!opt.sound))?'':btn(key,'<span class="remote">'+(i+1)+'</span>'+icon(key)+name,'action','data-number="'+(i+1)+'"')).join('')+'</div>';
  kid.seen[c.id]=1;
@@ -251,7 +252,7 @@ function options(){
  heading('الاستماع','Audio')+
  toggle('sound','تفعيل الصوت','Enable audio')+
  (opt.sound?toggle('auto','تشغيل تلقائي','Play each new card')+toggle('slow','قراءة بطيئة','Read slowly')+btn('test',icon('speak')+tr('تجربة الصوت','Test voice')):'')+
- '<p>'+tr('في المستويات من 1 إلى 4، اضغط الزر الأزرق أو 4 لسماع البطاقة، و5 لسماع اسم الحرف. أصوات الحروف مسجّلة بصوت آلي. تعتمد كلمات الأمثلة والدروس التالية على الصوت العربي في الجهاز.','Press blue or 4 to listen and 5 for the letter name. Levels 1–4 include synthetic recordings of the letter sounds. Example words and later lessons use an Arabic voice on the device.')+'</p>'+
+ '<p>'+tr('اِضْغَطِ الزِّرَّ الْأَزْرَقَ أَوْ 4 لِلِاسْتِمَاعِ، وَ5 لِسَمَاعِ اسْمِ الْحَرْفِ، وَ6 لِسَمَاعِ التَّوْجِيهِ. اِقْلِبِ الْبِطَاقَةَ ثُمَّ اضْغَطْ 4 لِسَمَاعِ الْمِثَالِ. التَّسْجِيلَاتُ بِصَوْتٍ آلِيٍّ. تَعَلَّمِ التِّلَاوَةَ مَعَ مُعَلِّمٍ.','Press blue or 4 to listen, 5 for the letter name or 6 for guidance in Arabic. Flip a card and press 4 to hear its example. All 13 levels have recorded synthetic speech. Learn recitation with a teacher.')+'</p>'+
  '<p>'+tr('تُحفَظ الخيارات والنجوم لكل قارئ في هذا المتصفح.','Each reader’s choices and stars are saved in this browser.')+'</p></article></div>');
 }
 function profiles(){
@@ -305,12 +306,14 @@ function speak(words){
  stop();
  const token=voiceSequence,c=deck[kid.at];
  const text=words||(c.short&&opt.long==='both'?c.short+'، '+c.say:c.say);
- const clips=window.ReadClips||{},queue=text.split('، ');
+ // Prefer exact text. An explanation can contain Arabic commas of its own.
+ const clips=window.ReadClips||{},edge=window.ReadEdge||{};
+ const queue=clips[text]||edge[text]?[text]:text.split('، ');
  function noVoice(){
    if(token!==voiceSequence)return;
    const l=baseLetter(c);
    floatNotice(l?tr('تعذّر تشغيل هذا النص. اضغط 5 لسماع اسم الحرف.','This reading is unavailable. Press 5 for the letter name.'):
-     tr('تعذّر تشغيل الصوت. تحقّق من وجود صوت عربي على الجهاز.','Audio unavailable. Check for an Arabic voice on this device.'));
+     tr('تَعَذَّرَ تَشْغِيلُ الصَّوْتِ. تَحَقَّقْ مِنَ الِاتِّصَالِ وَحَاوِلْ مَرَّةً أُخْرَى.','Couldn’t play the recording. Check the connection and try again.'));
  }
  function device(){
    if(token!==voiceSequence)return;
@@ -325,7 +328,7 @@ function speak(words){
      engine.speak(phrase);
    }catch(e){noVoice();}
  }
- if(!window.Audio||!queue.every(word=>clips[word]))return device();
+ if(!window.Audio||!queue.every(word=>clips[word]||edge[word]))return device();
  let failed=false;
  function fallback(){
    if(failed||token!==voiceSequence)return;
@@ -341,7 +344,8 @@ function speak(words){
      player.onended=()=>{
        if(token===voiceSequence&&i+1<queue.length)delay=setTimeout(()=>play(i+1),250);
      };
-     player.src='data:audio/mpeg;base64,'+clips[queue[i]];
+     const reading=queue[i];
+     player.src=clips[reading]?'data:audio/mpeg;base64,'+clips[reading]:'audio/edge/'+edge[reading]+'.mp3?v='+READ_VERSION;
      try{player.playbackRate=opt.slow ? .77 : 1;}catch(e){}
      const result=player.play();
      if(result&&result.catch)result.catch(fallback);
@@ -373,7 +377,7 @@ function close(){
 }
 function click(action){
  const [k,a,b]=action.split('-'),c=deck[kid.at];
- if(k==='lang'){const draftName=$('name')&&$('name').value;saved.lang=tr('en','ar');save();draw('lang');if($('name'))$('name').value=draftName;return;}
+ if(k==='lang'){stop();const draftName=$('name')&&$('name').value;saved.lang=tr('en','ar');save();draw('lang');if($('name'))$('name').value=draftName;return;}
  if(k==='close')return close();
  if(k==='browse'){sheetIndex=Math.floor(kid.at/12);return go('browse','jump-'+kid.at);}
  if(k==='later'||k==='earlier'){sheetIndex+=k==='later'?1:-1;return go('browse','jump-'+sheetIndex*12);}
@@ -408,6 +412,7 @@ function click(action){
    if(a==='forms'){leaveReview();const old=deck[kid.at];kid.cfg.allForms=b==='together';kid.cfg.pos=[];kid.order=[];loadKid();
    kid.at=Math.max(0,deck.findIndex(x=>x.id===old.id||(x.lv===old.lv&&x.l===old.l&&x.v===old.v&&x.lead===old.lead)));}
  }
+ if(k==='guide')return speak(window.ReadGuides[c.lv]);
  if(k==='test')return speak('بَ، بِ، بُ');
  if(k==='letter')return hearName();
  if(k==='who'){leaveReview();saved.who=+a;kid=saved.kids[saved.who];loadKid();return go('study','card');}
@@ -424,7 +429,7 @@ function click(action){
  if(k==='prev'||k==='next')return move(k==='next'?1:-1);
  if(k==='card'){
    if(c.lv===0)return opt.sound?speak():move(1);
-   back=!back;stop();return draw('card');
+   return click('flip');
  }
  if(k==='speak')return speak(back&&opt.example?(groupWords(c)?c.forms.map(f=>f.ex[0]).join('، '):c.ex&&c.ex[0]):undefined);
  if((k==='flip'||k==='hint')&&c.lv===0)return;
@@ -432,12 +437,16 @@ function click(action){
  if(k==='hint'&&back&&c.ex&&opt.example&&opt.sound)return speak(c.ex[0]);
  if(k==='flip'||k==='hint'){back=!back;stop();}
  save();draw(k==='hint'||k==='flip'?'card':action);
+ if((k==='hint'||k==='flip')&&back&&opt.auto&&opt.sound&&opt.example&&(c.ex||groupWords(c)))click('speak');
 }
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-act]');if(el&&!el.disabled)click(el.dataset.act);
 });
 document.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey)return;
+ if(screen==='study'&&opt.sound&&e.target.tagName!=='INPUT'&&(e.key==='6'||e.keyCode===54||e.keyCode===102||e.code==='Digit6'||e.code==='Numpad6')){
+   e.preventDefault();if(!e.repeat)click('guide');return;
+ }
  if(screen==='study'&&e.target.tagName!=='INPUT'&&(e.key==='5'||e.keyCode===53||e.keyCode===101||e.code==='Digit5'||e.code==='Numpad5')){
    e.preventDefault();if(!e.repeat)hearName();return;
  }

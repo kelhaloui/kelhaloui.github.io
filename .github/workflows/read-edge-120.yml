@@ -1,39 +1,39 @@
-name: I Read Edge speech
+name: Verify I Read 1.2.0 Arabic
 on:
   push:
     branches: ['build/read-edge-120']
-    paths: ['tools/reader/*', '.github/workflows/read-edge-120.yml']
+    paths: ['tools/reader/*', '.github/workflows/read-edge-120.yml', 'read/reader.js']
 permissions:
   contents: write
 jobs:
-  voices:
+  pack:
     runs-on: ubuntu-latest
-    timeout-minutes: 28
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Install speech and MP3 tools
-        run: python -m pip -q install 'edge-tts==7.4.3' 'imageio-ffmpeg==0.6.0' mutagen
-      - name: Sample readings
+      - name: Collect the validated recordings
         run: |
-          python -u tools/reader/render.py trial
+          git fetch --no-tags --depth=1 origin 95475055d6702b25f1cd61172b35c27ce03fd4da 4d72569500c1fd0acfaa378a700af398e2d9c01e a3cdecb4cb86fd08f41f19b66116cdf5e4dbefd3
+          git restore --source=4d72569500c1fd0acfaa378a700af398e2d9c01e --worktree -- tools/guides/
+          git restore --source=a3cdecb4cb86fd08f41f19b66116cdf5e4dbefd3 --worktree -- tools/stressed/
+          python tools/reader/package.py
+      - name: Check all cards
+        run: |
+          node --check read/reader.js
+          node --check read/sw.js
+          node read/tools/verify.cjs
+      - name: Save the verified audio tree
+        run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add tools/read-out/
+          git add -f read/audio/edge read/audio/edge.js
+          python tools/reader/manifest.py
+          git add tools/read-manifest.json tools/read-summary.json
           if git diff --cached --quiet; then exit 0; fi
-          git commit -m 'Audition short Arabic teaching phrases before the I Read update'
+          git commit -q -m 'Package 1,247 Edge MP3s and verify readings on 1,998 Arabic cards'
+          git rev-parse HEAD
           git push origin HEAD:refs/heads/build/read-edge-120
-      - name: Render and check speech
-        run: python -u tools/reader/render.py all
-      - name: Keep generated audio on the build branch
-        if: success() || failure()
+      - name: Test audio playback and offline cache in Chrome
         run: |
-          if ! test -d tools/read-out; then exit 0; fi
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add tools/read-out/
-          if git diff --cached --quiet; then exit 0; fi
-          git commit -m 'Render and validate I Read Edge MP3s'
-          git push origin HEAD:refs/heads/build/read-edge-120
+          npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/iqra-qa" playwright@1.56.1
+          NODE_PATH="$RUNNER_TEMP/iqra-qa/node_modules" node tools/reader/check.cjs

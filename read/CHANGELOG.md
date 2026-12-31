@@ -1,5 +1,12 @@
 # Read release history
 
+## 1.2.0 · 31 December 2026
+
+- Added 1,247 Arabic Edge TTS MP3s for card examples, later levels, reading tips and 13 exercise guides. Preserved 197 existing letter and vowel clips.
+- Press blue or **4** to hear a reading, **5** for a letter name and **6** for the current level’s instructions in Arabic. The automatic playback option also applies when revealing examples.
+- Kept the saved readers, progress and speed settings. Visited clips can be cached for reuse. The reader can work without an Arabic voice installed on the TV.
+- Synthetic speech may need teacher correction. The Hafs sign recordings explain rules. They are not Qur’an recitation.
+
 ## 1.1.1 · 30 December 2026
 
 - Both languages use 0–9 for card counts, levels, progress, references, reader numbers and remote instructions. Arabic retains its right-to-left layout.
