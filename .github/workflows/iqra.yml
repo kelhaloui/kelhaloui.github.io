@@ -1,4 +1,4 @@
-name: Record complete I Read Arabic speech
+name: Finish 1444 Arabic readings and verify their sound margins
 on:
   push:
     branches: ['build/read-natural-140']
@@ -8,7 +8,7 @@ permissions:
 jobs:
   audio:
     runs-on: ubuntu-latest
-    timeout-minutes: 28
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -17,13 +17,13 @@ jobs:
       - name: Generate and check I Read audio
         run: |
           python -m pip -q install 'edge-tts==7.4.3' 'imageio-ffmpeg==0.6.0' numpy
-          python -u tools/iqra/generate.py
+          python -u tools/iqra/process.py && node read/tools/verify.cjs
       - name: Save results on build branch
         if: success() || failure()
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add tools/studio/
+          git add read/audio/ tools/listen/
           if git diff --cached --quiet; then exit 0; fi
           git commit -qm 'Save verified I Read speech and quality checks'
           git push origin HEAD:refs/heads/build/read-natural-140
