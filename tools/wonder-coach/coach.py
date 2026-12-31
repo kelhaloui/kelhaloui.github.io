@@ -126,29 +126,32 @@ def render(row):
 
     import soundfile as sf
     import io
-    for version in ['A','B']:
+    for version in ['C','D']:
         cache.clear()
         pack = bytearray()
         keys = {}
         voice = []
         for key, ipa in row['words'].items():
             praise = key in ('yes','again','total','left','share','found','counted','try','got','together')
-            scales[1] = (1.025 if praise else 1.09) if version == 'A' else (1.075 if praise else 1.12)
-            scales[0] = .59 if version == 'A' else .64
-            scales[2] = .40 if version == 'A' else .52
+            scales[1] = (1.025 if praise else 1.09) if version == 'C' else (1.075 if praise else 1.12)
+            scales[0] = .54 if version == 'C' else .64
+            scales[2] = .40 if version == 'C' else .52
             a = phrase(ipa)
             t = np.linspace(0, 1, len(a))
             # Add a mild pitch lift on the stressed phrases, easing at the end.
             if praise:
-                speed = 1.025 + .054*np.sin(t*np.pi) + .025*np.sin(t*3*np.pi)
-                if version=='B':
-                    speed += .045 + .035*np.sin(t*5*np.pi)
+                speed = 1.04 + .089*np.sin(t*np.pi) + .055*np.sin(t*4*np.pi)
+                if version=='D':
+                    speed += .037 + .035*np.sin(t*5*np.pi)
             else:
                 speed = 1.002 + .023*np.sin(t*np.pi)
-                if version=='B':
+                if version=='D':
                     speed += .023
             pos = np.cumsum(speed)
             a = np.interp(pos[pos<len(a)], np.arange(len(a)), a)
+            if lg == "fr":
+                cut = max(0,np.argmax(np.abs(a)>2700)-round(.072*hz))
+                a = a[cut:]
             a = np.round(a).astype('<i2')
             mp3 = encode(np.concatenate([silence(.04),a,silence(.09)]),hz)
             decoded,sr = sf.read(io.BytesIO(mp3),dtype='float32')
