@@ -76,7 +76,7 @@ function title(){
  '<div class="cast">'+pet(3,'smallbird')+pet(0,'hero')+pet(4,'kitten')+'</div>'+
  '<div class="shines">'+ico('star')+ico('star')+ico('star')+'</div>'+
  footer(btn('0 back',ico('apps')+txt(T('My apps','Mes applis','تَطْبِيقَاتِي'))+k(0),function(){location.href='../'},'glass')+'<div class="spacer"></div>'+btn('8',ico('chart')+txt(T('Parents','Parents','لِلْأَهْلِ'))+k(8),function(){pop('parents')},'glass'))+
- '<div class="version">v1.3.0</div>'
+ '<div class="version">v1.4.0</div>'
 }
 function frame(heading,middle,bottom){return '<section class="center"><h2>'+txt(heading)+'</h2>'+middle+(bottom||'')+'</section>'}
 function cards(title,fn,coop){
@@ -242,7 +242,8 @@ function explain(q,solved,repeat){
  var s=learner(),steps=Coach.steps(q),full=solved||s.help===2,run=tick;
  clearTimeout(guideTimer);
  if(!full){
-   if(!data.mute)speak([Coach.explain(q),'@try']);
+   var clue=q.kind==='missing'?['?gap',q.a,'?to',q.b,'@try']:[Coach.explain(q),'@try'];
+   if(!data.mute)speak(repeat?spokenQuestion(q).concat(clue):clue);
    return
  }
  // First-try success needs only a short confirmation. Replay the
@@ -278,7 +279,7 @@ function advance(){
  }
  if(previous!==p.level)p.reviews=[];
  delete p.manual;p.help=0;p.modelled=false;
- p.n++;p.rank=Math.max(p.rank,p.level);p.solved=false;p.tried=0;p.match=false;p.typed='';
+ p.n++;p.rank=Math.max(p.rank,p.level);p.solved=false;p.tried=0;p.counted=p.match=false;p.typed='';
  if(p.n<=3){
  p.last=p.young?clues[p.n-1][p.pet]:rescueText[p.n-1];play('clue')
  }else if(p.n<=6){
@@ -318,12 +319,23 @@ function draw(q,solved){
  }
  return '<div class="diagram '+style+' '+sizes(total)+'" dir="ltr">'+m+'</div>'+(eq?'<div class="eq" dir="ltr">'+eq.replace('?','<b>'+(solved?q.answer:'?')+'</b>')+'</div>':'')
 }
+// Read only the prompt and the known values until the child asks for help.
+function spokenQuestion(q){
+ if(view==='coop')return [coopStep?'?teamAdd':'?teamCount'];
+ if(!p.solo&&p.match&&q.kind==='count')return ['?point'];
+ var a=q.tokens.slice(),kind=q.kind;
+ if(kind==='fraction')a=['?'+a[0]+a[1]];
+ else if(/^(add|sub|multiply|share|tens)$/.test(kind)&&a.length>1)a[a.length-1]='?'+kind;
+ else if(kind==='compare')a.push(q.a,'?or',q.b);
+ if(q.review)a.unshift('?review');
+ return a
+}
 function replay(q,solved,auto){
  if(Coach.operation(q)&&(solved||learner().help)){
    explain(q,solved,!auto);return
  }
  if(data.mute){if(!auto)toast(T('Sound is off','Son coupé','الصَّوْتُ مُغْلَقٌ'));return}
- if(solved){
+ if(solved||view==='question'&&!p.solo&&p.counted&&!p.match&&q.kind==='count'){
    var seq=[],answered=view==='coop'?coopRight:p.solved;
    if(q.kind==='count'){
      if($('result'))$('result').textContent='1';
@@ -335,9 +347,11 @@ function replay(q,solved,auto){
      var units=ui.querySelectorAll('.count');for(var z=0;z<units.length;z++)units[z].classList.toggle('glow',z===j);
      if($('result'))$('result').textContent=String(x)
    },function(){if($('result'))$('result').textContent=String(q.answer)})
- }else if(learner().tried&&!Coach.operation(q))speak(['@look'].concat(q.tokens));
- else if(!p.solo&&view!=='coop'&&q.kind==='count')replay(q,true);
- else speak(q.tokens)
+ }else{
+   var ask=spokenQuestion(q);
+   if(learner().tried&&!Coach.operation(q))ask.unshift(q.kind==='sequence'?'?pattern':'@look');
+   speak(ask)
+ }
 }
 function guess(x){
  var q=puzzle(),s=learner(),ok=x===q.answer;
@@ -380,7 +394,8 @@ function question(){
  }else if(!p.solo&&!coop){
  if(q.kind==='count'&&p.n>=3&&p.level===1){
  if(match){msg=T('Point to the right number.','Montre le bon nombre.','أَشِرْ إِلَى الْعَدَدِ الصَّحِيحِ.');ctl=answerButtons(q,true)+next(T('Reveal','Vérifier','أَظْهِرِ الْإِجَابَةَ'),function(){guess(q.answer)})}
- else{result='<b id="result">'+q.answer+'</b>';ctl=next(T('Find it','Retrouve-le','اِبْحَثْ عَنْهُ'),function(){p.match=true;save();render()})}
+ else if(p.counted){result='<b id="result">'+q.answer+'</b>';ctl=next(T('Find it','Retrouve-le','اِبْحَثْ عَنْهُ'),function(){p.counted=false;p.match=true;save();render()})}
+ else ctl=next(Coach.text('countWithMe',lang),function(){p.counted=true;save();render()})
  }else ctl=next(T('Reveal','Voir la réponse','أَظْهِرِ الْإِجَابَةَ'),function(){guess(q.answer)})
  }else if(typed){
  result='<b id="typed">'+(digit||'?')+'</b>';ctl=keypad()
@@ -404,12 +419,12 @@ function question(){
 
 function mode(){return p.solo?T('Solo','Solo','وَحْدِي'):T('Together','Ensemble','مَعًا')}
 function dismiss(){pop('')}
-function toggleMode(){p.solo=!p.solo;p.match=false;digit=p.typed='';save();dismiss();toast(mode())}
+function toggleMode(){p.solo=!p.solo;p.counted=p.match=false;digit=p.typed='';save();dismiss();toast(mode())}
 function easier(){
- if(p.level===1||p.n<3){p.solo=false;p.match=false;p.streak=0;save();dismiss();toast(T('Count together','Comptons ensemble','لِنَعُدَّ مَعًا'));return}
+ if(p.level===1||p.n<3){p.solo=false;p.counted=p.match=false;p.streak=0;save();dismiss();toast(T('Count together','Comptons ensemble','لِنَعُدَّ مَعًا'));return}
  setLevel(p.level-1)
 }
-function setLevel(n){delete p.manual;p.help=0;p.modelled=false;p.reviews=[];p.level=n;p.round=p.n<3?p.n:0;p.tried=0;p.streak=0;p.match=p.solved=false;digit=p.typed='';save();dismiss();toast(level(p).replace(/<[^>]+>/g,''))}
+function setLevel(n){delete p.manual;p.help=0;p.modelled=false;p.reviews=[];p.level=n;p.round=p.n<3?p.n:0;p.tried=0;p.streak=0;p.counted=p.match=p.solved=false;digit=p.typed='';save();dismiss();toast(level(p).replace(/<[^>]+>/g,''))}
 function dialog(h,s,c,goBack){
  return '<div class="veil"><section role="dialog" aria-modal="true" class="panel '+(c||'')+'"><div class="heading"><h2>'+txt(h)+'</h2>'+backButton(goBack||dismiss)+'</div>'+s+'</section></div>'
 }
@@ -432,7 +447,7 @@ function overlay(){
  return dialog(T('Choose level','Choisir le niveau','اِخْتَرِ الْمُسْتَوَى'),s,'',close)
  }
  if(over==='parents'){
- s='<p>'+txt(T('Choose an age to start. In Together mode, tell the story and press OK to count aloud. Solo mode reads each puzzle.','Choisis un âge. En mode Ensemble, raconte l’histoire et appuie sur OK pour compter. En solo, la question est lue.','اِخْتَرِ الْعُمُرَ. فِي اللَّعِبِ مَعًا اِحْكِ الْقِصَّةَ وَاضْغَطْ OK لِلْعَدِّ بِصَوْتٍ عَالٍ. فِي اللَّعِبِ الْفَرْدِيِّ يُقْرَأُ السُّؤَالُ.'))+'</p><p>'+txt(T('Use 0 for the game menu and 8 for easier puzzles. Progress stays in this browser.','0 ouvre le menu et 8 simplifie les exercices. La progression reste dans ce navigateur.','يَفْتَحُ 0 الْقَائِمَةَ وَيُسَهِّلُ 8 التَّمَارِينَ. يُحْفَظُ التَّقَدُّمُ فِي هَذَا الْمُتَصَفِّحِ.'))+'</p>';
+ s='<p>'+txt(T('Questions play aloud. Press Blue to hear them again. In Together mode, tell the story and press OK to count or reveal.','Les questions sont lues à voix haute. Le bouton bleu permet de réécouter. En mode Ensemble, raconte l’histoire et appuie sur OK pour compter ou vérifier.','تُقْرَأُ الْأَسْئِلَةُ تِلْقَائِيًّا. لِإِعَادَةِ السُّؤَالِ اضْغَطِ الزِّرَّ الْأَزْرَقَ. عِنْدَ اللَّعِبِ مَعًا اُحْكِ الْقِصَّةَ وَاضْغَطْ OK لِلْعَدِّ أَوْ لِعَرْضِ الْإِجَابَةِ.'))+'</p><p>'+txt(T('Use 0 for the game menu and 8 for easier puzzles. Progress stays in this browser.','0 ouvre le menu et 8 simplifie les exercices. La progression reste dans ce navigateur.','يَفْتَحُ 0 الْقَائِمَةَ وَيُسَهِّلُ 8 التَّمَارِينَ. يُحْفَظُ التَّقَدُّمُ فِي هَذَا الْمُتَصَفِّحِ.'))+'</p>';
  s+=data.profiles.map(function(a,i){return row(i+1,T('Island ','Île ','جَزِيرَةٌ ')+num(i+1)+' · '+level(a),function(){index=i;p=a;pop('progress')})}).join('');
  return dialog(T('For parents','Pour les parents','لِلْأَهْلِ'),s,'wide')
  }
@@ -485,11 +500,16 @@ function render(){
  if(!over&&(view==='question'||view==='coop')){
  var q=puzzle(),done=view==='coop'?coopRight:p.solved;
  if(done){ui.insertAdjacentHTML('beforeend','<div class="prize">'+[1,2,3,4,5,6].map(function(){return ico('star')}).join('')+'</div>')}
- if(done||view==='coop'||p.solo||learner().help||$('result')){
- replayIfOn(q,done||!!$('result'))
- }
- }else if(!over&&p&&p.solo&&['opening','clue','baby','grow','tale'].indexOf(view)>=0){
- var storyText=ui.querySelector('.paper p');if(storyText){var readStory=function(){speak([{text:storyText.textContent}])};hot.B=hot['4']=readStory;readStory()}
+ replayIfOn(q,done)
+ }else if(!over&&['profiles','age','eggs','map'].indexOf(view)>=0){
+   speak(['?'+({profiles:'choose',age:'age',eggs:'egg',map:'map'})[view]])
+ }else if(!over&&p&&['opening','clue','baby','grow','tale'].indexOf(view)>=0){
+   var storyText=ui.querySelector('.paper p');
+   if(storyText){
+     var readStory=function(){speak([{text:storyText.textContent}])};
+     hot.B=hot['4']=readStory;
+     if(p.solo||/[?؟]/.test(storyText.textContent))readStory()
+   }
  }
 }
 function replayIfOn(q,d){replay(q,d,true)}

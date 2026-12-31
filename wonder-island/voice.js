@@ -41,7 +41,7 @@
       callbacks.forEach(function(f){f(data);});
     }
     try {
-      req.open('GET', 'sound/edge/'+file+'.mp3?v=1.3.0', true);
+      req.open('GET', 'sound/edge/'+file+'.mp3?v=1.4.0', true);
       req.responseType='arraybuffer';
       req.timeout=15000;
       req.onload=function(){finish((req.status===200||req.status===0)&&req.response?req.response:null);};
@@ -86,6 +86,11 @@
         for(var j=0;j<lines.length;j++)if(lines[j][pos[lang]]===written){k='t'+j;break;}
       }else if(names[k])written=names[k][pos[lang]];
       var loc=index[lang][k];
+      if(k.charAt(0)==='?'&&root.Questions){
+        var id=k.slice(1);
+        loc=root.Questions.offsets[lang][id];
+        if(loc)written=root.Questions.labels[id][pos[lang]];
+      }
       if(k.charAt(0)==='@'&&root.Coach){
         var cue=k.slice(1),span=root.Coach.offsets[lang][cue];
         if(span){loc=['coach',span[0],span[1]];written=root.Coach.words[cue][pos[lang]];}

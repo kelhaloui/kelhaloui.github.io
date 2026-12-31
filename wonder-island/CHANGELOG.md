@@ -1,5 +1,13 @@
 # Wonder Island
 
+## 1.4.0 · 31 December 2026
+
+[Play](https://kelhaloui.github.io/wonder-island/?v=1.4.0) · [Hear the new questions](https://kelhaloui.github.io/wonder-island/sound/?v=1.4.0#questions)
+
+- Read questions in Together, Solo and two-player play, including the first counting games, comparisons, operations and fractions. Blue replays and 4 also works outside number entry.
+- Wait for OK to count or reveal. In the first matching game, count together, then hide the result before asking the child to point.
+- Add 75 Edge TTS prompts across English, French and Arabic with vocalised Arabic scripts. Keep parent storytelling in Together mode.
+
 ## 1.3.0 · 31 December 2026
 
 [Play Wonder Island](https://kelhaloui.github.io/wonder-island/?v=1.3.0) · [Listen and save MP3s](https://kelhaloui.github.io/wonder-island/sound/?v=1.3.0)
