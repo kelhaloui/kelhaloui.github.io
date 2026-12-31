@@ -1,1 +1,127 @@
-{"age":["How old are you?","Quel âge as-tu ?","كَمْ عُمُرُكَ؟"],"egg":["Which little friend is hiding inside?","Quel petit ami se cache dedans ?","أَيُّ صَدِيقٍ صَغِيرٍ يَخْتَبِئُ فِي الدَّاخِلِ؟"],"map":["Where next?","Où allons-nous ?","إِلَى أَيْنَ؟"],"choose":["Choose your island","Choisis ton île","اِخْتَرْ جَزِيرَتَكَ"],"point":["Point to the right number.","Montre le bon nombre.","أَشِرْ إِلَى الْعَدَدِ الصَّحِيحِ."],"teamCount":["How many berries can you find?","Combien de baies vois-tu ?","كَمْ حَبَّةَ تُوتٍ تَرَى؟"],"teamAdd":["Three berries and two more. How many in all?","Trois baies et deux de plus. Combien en tout ?","ثَلَاثُ حَبَّاتِ تُوتٍ وَحَبَّتَانِ إِضَافِيَّتَانِ. كَمِ الْمَجْمُوعُ؟"],"add":["How many altogether?","Combien en tout ?","كَمْ عَدَدُهَا فِي الْمَجْمُوعِ؟"],"sub":["How many are left?","Combien en reste-t-il ?","كَمْ بَقِيَ مِنْهَا؟"],"multiply":["How many in all the groups?","Combien dans tous les groupes ?","كَمْ عَدَدُهَا فِي كُلِّ الْمَجْمُوعَاتِ مَعًا؟"],"share":["Share equally. How many in each group?","Partage à parts égales. Combien par groupe ?","لِنُقَسِّمْهَا بِالتَّسَاوِي. كَمْ فِي كُلِّ مَجْمُوعَةٍ؟"],"tens":["Which number do these tens and ones make?","Quel nombre forment ces dizaines et unités ?","مَا الْعَدَدُ الَّذِي تُكَوِّنُهُ هَذِهِ الْعَشَرَاتُ وَالْآحَادُ؟"],"review":["Remember this one?","Tu te souviens ?","هَلْ تَتَذَكَّرُ؟"],"or":["Or.","Ou.","أَمْ."],"gap":["How many steps from","Combien de pas de","كَمْ خُطْوَةً مِنْ"],"to":["To.","À.","إِلَى."],"pattern":["What changes at each step?","Qu’est-ce qui change à chaque étape ?","مَا الَّذِي يَتَغَيَّرُ فِي كُلِّ خُطْوَةٍ؟"],"half4":["What is half of four?","Quelle est la moitié de quatre ?","مَا نِصْفُ الْعَدَدِ أَرْبَعَة؟"],"half6":["What is half of six?","Quelle est la moitié de six ?","مَا نِصْفُ الْعَدَدِ سِتَّة؟"],"half8":["What is half of eight?","Quelle est la moitié de huit ?","مَا نِصْفُ الْعَدَدِ ثَمَانِيَة؟"],"half10":["What is half of ten?","Quelle est la moitié de dix ?","مَا نِصْفُ الْعَدَدِ عَشَرَةٌ؟"],"quarter8":["What is a quarter of eight?","Quel est le quart de huit ?","مَا رُبْعُ الْعَدَدِ ثَمَانِيَة؟"],"quarter12":["What is a quarter of twelve?","Quel est le quart de douze ?","مَا رُبْعُ الْعَدَدِ اِثْنَا عَشَرَ؟"],"quarter16":["What is a quarter of sixteen?","Quel est le quart de seize ?","مَا رُبْعُ الْعَدَدِ سِتَّةَ عَشَرَ؟"],"quarter20":["What is a quarter of twenty?","Quel est le quart de vingt ?","مَا رُبْعُ الْعَدَدِ عِشْرُونَ؟"]}
+{
+  "age": [
+    "How old are you?",
+    "Quel âge as-tu ?",
+    "كَمْ عُمُرُكَ؟"
+  ],
+  "egg": [
+    "Which little friend is hiding inside?",
+    "Quel petit ami se cache dedans ?",
+    "أَيُّ صَدِيقٍ صَغِيرٍ يَخْتَبِئُ فِي الدَّاخِلِ؟"
+  ],
+  "map": [
+    "Where next?",
+    "Où allons-nous ?",
+    "إِلَى أَيْنَ؟"
+  ],
+  "choose": [
+    "Choose your island",
+    "Choisis ton île",
+    "اِخْتَرْ جَزِيرَتَكَ"
+  ],
+  "point": [
+    "Point to the right number.",
+    "Montre le bon nombre.",
+    "أَشِرْ إِلَى الْعَدَدِ الصَّحِيحِ."
+  ],
+  "teamCount": [
+    "How many berries can you find?",
+    "Combien de baies vois-tu ?",
+    "كَمْ حَبَّةَ تُوتٍ تَرَى؟"
+  ],
+  "teamAdd": [
+    "Three berries and two more. How many in all?",
+    "Trois baies et deux de plus. Combien en tout ?",
+    "ثَلَاثُ حَبَّاتِ تُوتٍ وَحَبَّتَانِ إِضَافِيَّتَانِ. كَمِ الْمَجْمُوعُ؟"
+  ],
+  "add": [
+    "How many altogether?",
+    "Combien en tout ?",
+    "كَمْ عَدَدُهَا فِي الْمَجْمُوعِ؟"
+  ],
+  "sub": [
+    "How many are left?",
+    "Combien en reste-t-il ?",
+    "كَمْ بَقِيَ مِنْهَا؟"
+  ],
+  "multiply": [
+    "How many in all the groups?",
+    "Combien dans tous les groupes ?",
+    "كَمْ عَدَدُهَا فِي كُلِّ الْمَجْمُوعَاتِ مَعًا؟"
+  ],
+  "share": [
+    "Share equally. How many in each group?",
+    "Partage à parts égales. Combien par groupe ?",
+    "لِنُقَسِّمْهَا بِالتَّسَاوِي. كَمْ فِي كُلِّ مَجْمُوعَةٍ؟"
+  ],
+  "tens": [
+    "Which number do these tens and ones make?",
+    "Quel nombre forment ces dizaines et unités ?",
+    "مَا الْعَدَدُ الَّذِي تُكَوِّنُهُ هَذِهِ الْعَشَرَاتُ وَالْآحَادُ؟"
+  ],
+  "review": [
+    "Remember this one?",
+    "Tu te souviens ?",
+    "هَلْ تَتَذَكَّرُ؟"
+  ],
+  "or": [
+    "Or.",
+    "ou bien",
+    "أَمْ."
+  ],
+  "gap": [
+    "How many steps from",
+    "Combien de pas de",
+    "كَمْ خُطْوَةً مِنْ"
+  ],
+  "to": [
+    "To.",
+    "jusqu’à",
+    "إِلَى."
+  ],
+  "pattern": [
+    "What changes at each step?",
+    "Qu’est-ce qui change à chaque étape ?",
+    "مَا الَّذِي يَتَغَيَّرُ فِي كُلِّ خُطْوَةٍ؟"
+  ],
+  "half4": [
+    "What is half of four?",
+    "Quelle est la moitié de quatre ?",
+    "مَا نِصْفُ الْعَدَدِ أَرْبَعَة؟"
+  ],
+  "half6": [
+    "What is half of six?",
+    "Quelle est la moitié de six ?",
+    "مَا نِصْفُ الْعَدَدِ سِتَّة؟"
+  ],
+  "half8": [
+    "What is half of eight?",
+    "Quelle est la moitié de huit ?",
+    "مَا نِصْفُ الْعَدَدِ ثَمَانِيَة؟"
+  ],
+  "half10": [
+    "What is half of ten?",
+    "Quelle est la moitié de dix ?",
+    "مَا نِصْفُ الْعَدَدِ عَشَرَةٌ؟"
+  ],
+  "quarter8": [
+    "What is a quarter of eight?",
+    "Quel est le quart de huit ?",
+    "مَا رُبْعُ الْعَدَدِ ثَمَانِيَة؟"
+  ],
+  "quarter12": [
+    "What is a quarter of twelve?",
+    "Quel est le quart de douze ?",
+    "مَا رُبْعُ الْعَدَدِ اِثْنَا عَشَرَ؟"
+  ],
+  "quarter16": [
+    "What is a quarter of sixteen?",
+    "Quel est le quart de seize ?",
+    "مَا رُبْعُ الْعَدَدِ سِتَّةَ عَشَرَ؟"
+  ],
+  "quarter20": [
+    "What is a quarter of twenty?",
+    "Quel est le quart de vingt ?",
+    "مَا رُبْعُ الْعَدَدِ عِشْرُونَ؟"
+  ]
+}
