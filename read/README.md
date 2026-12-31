@@ -26,6 +26,6 @@ Run `node read/tools/verify.cjs` to check card IDs, examples, highlights and bot
 
 ## Audio maintenance
 
-The three original clip maps under `audio/` keep names and isolated short and long vowels as embedded MP3s. `audio/edge.js` maps each remaining prompt to a file in `audio/edge/`. Pressing the speaking key starts a normal HTML audio element, which helps television browsers. Only clips actually used are cached for offline replay. Browser speech and the current queue stop on navigation.
+The three original clip maps under `audio/` keep names and isolated short and long vowels as embedded MP3s. `audio/edge.js` maps each remaining prompt to a file in `audio/edge/`. Playback starts in a standard HTML audio element. When a television rejects a data URL or stalls, the reader retries the same MP3 with Web Audio and then a temporary blob URL. The device voice is the last fallback. Changing the card cancels pending attempts. Only clips actually used are cached for offline replay. Browser speech and the current queue stop on navigation.
 
 The additional recordings were created with [edge-tts](https://github.com/rany2/edge-tts) and the ar-SA-HamedNeural voice using the app’s published Arabic prompts. The synthesis process used word timing to retain vowels usually dropped before a pause. No names or progress from profiles are submitted. Run `node read/tools/verify.cjs` when changing the deck to check audio coverage as well as the written cards.

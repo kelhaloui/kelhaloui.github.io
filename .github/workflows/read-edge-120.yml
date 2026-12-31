@@ -1,4 +1,4 @@
-name: Verify I Read 1.2.0 Arabic
+name: Verify I Read 1.3.0 Arabic
 on:
   push:
     branches: ['build/read-edge-120']
@@ -11,12 +11,10 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
-      - name: Collect the validated recordings
+      - name: Check previous audio tree
         run: |
-          git fetch --no-tags --depth=1 origin 95475055d6702b25f1cd61172b35c27ce03fd4da 4d72569500c1fd0acfaa378a700af398e2d9c01e f5ef379a08c5fa859a4258733e77dcaa22eade83
-          git restore --source=4d72569500c1fd0acfaa378a700af398e2d9c01e --worktree -- tools/guides/
-          git restore --source=f5ef379a08c5fa859a4258733e77dcaa22eade83 --worktree -- tools/stressed/
-          python tools/reader/package.py
+          git fetch --no-tags --depth=1 origin 95475055d6702b25f1cd61172b35c27ce03fd4da
+          test "$(git rev-parse HEAD:read/audio/edge)" = "983e0f88811e85457b8debe8f1674fc28ca3d90d"
       - name: Check all cards
         run: |
           node --check read/reader.js
@@ -26,11 +24,10 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -f read/audio/edge read/audio/edge.js
           python tools/reader/manifest.py
           git add tools/read-manifest.json tools/read-summary.json
           if git diff --cached --quiet; then exit 0; fi
-          git commit -q -m 'Package 1,247 Edge MP3s and verify readings on 1,998 Arabic cards'
+          git commit -q -m 'Record verified Read 1.3.0 file hashes and unchanged Edge MP3 tree'
           git rev-parse HEAD
           git push origin HEAD:refs/heads/build/read-edge-120
       - name: Test audio playback and offline cache in Chrome

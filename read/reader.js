@@ -290,12 +290,20 @@ function go(view,focus,autoplay){
 }
 // Keep a single media element unlocked by the remote. Drop pending clips on
 // navigation so the previous letter never continues into the next exercise.
-let player=null,delay=0;
+let player=null,delay=0,watch=0,context,source,objectURL;
+let pending;
+function silence(){
+ clearTimeout(watch);
+ if(pending){pending.abort();pending=null;}
+ if(source){source.onended=null;try{source.stop();}catch(e){}try{source.disconnect();}catch(e){}source=null;}
+ if(player){player.onplaying=player.onended=player.onerror=null;player.pause();}
+ if(objectURL){URL.revokeObjectURL(objectURL);objectURL=null;}
+}
 function stop(){
  voiceSequence++;
  clearTimeout(delay);
- if(player){player.onended=player.onerror=null;player.pause();}
- if(window.speechSynthesis)window.speechSynthesis.cancel();
+ silence();
+ try{if(window.speechSynthesis)window.speechSynthesis.cancel();}catch(e){}
 }
 function hearName(){
  const l=baseLetter(deck[kid.at]);
@@ -306,7 +314,7 @@ function speak(words){
  stop();
  const token=voiceSequence,c=deck[kid.at];
  const text=words||(c.short&&opt.long==='both'?c.short+'، '+c.say:c.say);
- // Prefer exact text. An explanation can contain Arabic commas of its own.
+ // Several rule explanations contain commas. Prefer full recordings.
  const clips=window.ReadClips||{},edge=window.ReadEdge||{};
  const queue=clips[text]||edge[text]?[text]:text.split('، ');
  function noVoice(){
@@ -315,41 +323,135 @@ function speak(words){
    floatNotice(l?tr('تعذّر تشغيل هذا النص. اضغط 5 لسماع اسم الحرف.','This reading is unavailable. Press 5 for the letter name.'):
      tr('تَعَذَّرَ تَشْغِيلُ الصَّوْتِ. تَحَقَّقْ مِنَ الِاتِّصَالِ وَحَاوِلْ مَرَّةً أُخْرَى.','Couldn’t play the recording. Check the connection and try again.'));
  }
- function device(){
+ function device(remaining){
    if(token!==voiceSequence)return;
    const engine=window.speechSynthesis;
    if(!engine||!window.SpeechSynthesisUtterance)return noVoice();
    try{
      const voices=engine.getVoices(),voice=voices.find(v=>/^ar[-_]SA/i.test(v.lang))||voices.find(v=>/^ar\b/i.test(v.lang));
      if(voices.length&&!voice)return noVoice();
-     const phrase=new SpeechSynthesisUtterance(text);
+     const phrase=new SpeechSynthesisUtterance(remaining);
      phrase.lang=voice?voice.lang:'ar-SA';if(voice)phrase.voice=voice;phrase.rate=opt.slow ? .62 : .9;
      phrase.onerror=noVoice;
      engine.speak(phrase);
    }catch(e){noVoice();}
  }
- if(!window.Audio||!queue.every(word=>clips[word]||edge[word]))return device();
- let failed=false;
- function fallback(){
-   if(failed||token!==voiceSequence)return;
-   failed=true;
-   if(player){player.onended=player.onerror=null;player.pause();}
-   device();
- }
+ let resumed;
+ try{
+   const AC=window.AudioContext||window.webkitAudioContext;
+   if(AC&&(!context||context.state==='closed'))context=new AC();
+   // Request playback while the key press is still active. Some TVs need
+   // time to wake the audio output, even when the MP3 is already cached.
+   if(context&&(context.state==='suspended'||context.state==='interrupted'))
+     resumed=Promise.resolve(context.resume()).catch(()=>{});
+ }catch(e){}
  function play(i){
-   if(token!==voiceSequence||failed)return;
-   try{
-     if(!player)player=new Audio();
-     player.onerror=fallback;
-     player.onended=()=>{
-       if(token===voiceSequence&&i+1<queue.length)delay=setTimeout(()=>play(i+1),250);
-     };
-     const reading=queue[i];
-     player.src=clips[reading]?'data:audio/mpeg;base64,'+clips[reading]:'audio/edge/'+edge[reading]+'.mp3?v='+READ_VERSION;
-     try{player.playbackRate=opt.slow ? .77 : 1;}catch(e){}
-     const result=player.play();
-     if(result&&result.catch)result.catch(fallback);
-   }catch(e){fallback();}
+   if(token!==voiceSequence)return;
+   const word=queue[i],embedded=clips[word];
+   const file=edge[word]?'audio/edge/'+edge[word]+'.mp3?v='+READ_VERSION:'';
+   if(!file&&!embedded)return device(queue.slice(i).join('، '));
+   // Keep the native player as the usual path. Decode the same MP3 bytes
+   // if the TV rejects data URLs or never reports a media error.
+   const routes=['media','buffer','blob'];
+   let bytes;
+   function readBytes(){
+     if(bytes)return Promise.resolve(bytes);
+     if(embedded){
+       const raw=atob(embedded);
+       const data=new Uint8Array(raw.length);
+       for(let j=0;j<raw.length;j++)data[j]=raw.charCodeAt(j);
+       return Promise.resolve(data.buffer);
+     }
+     if(window.AbortController)pending=new AbortController();
+     return fetch(file,pending?{signal:pending.signal}:{}).then(r=>{
+       if(!r.ok)throw Error('Reading unavailable');
+       return r.arrayBuffer();
+     });
+   }
+   let attempt=0;
+   function active(n){return n===attempt&&token===voiceSequence;}
+   function done(n){
+     if(!active(n))return;
+     attempt++;
+     silence();
+     if(i+1<queue.length)delay=setTimeout(()=>play(i+1),250);
+   }
+   function tryNext(){
+     if(token!==voiceSequence)return;
+     silence();
+     const n=++attempt,route=routes[n-1];
+     function fail(){if(active(n))tryNext();}
+     function started(){
+       if(!active(n))return;
+       clearTimeout(watch);
+     }
+     function media(url){
+       if(!active(n))return;
+       if(!player){
+         player=window.Audio?new Audio():document.createElement('audio');
+         player.setAttribute('playsinline','');
+         document.body.appendChild(player);
+       }
+       player.onerror=fail;
+       player.onplaying=()=>{
+         started();
+         // Keep checking through longer readings, including stalls after
+         // the first frame. Never replay a clip whose ended event was lost.
+         let last=player.currentTime;
+         function progress(){
+           if(!active(n))return;
+           if(player.ended)return done(n);
+           if(player.currentTime<=last+.01)return fail();
+           last=player.currentTime;
+           watch=setTimeout(progress,1600);
+         }
+         if(active(n))watch=setTimeout(progress,1600);
+       };
+       player.onended=()=>done(n);
+       player.src=url;
+       player.muted=false;
+       try{player.playbackRate=opt.slow ? .77 : 1;}catch(e){}
+       const result=player.play();
+       if(result&&result.catch)result.catch(fail);
+     }
+     try{
+       if(!route)return device(queue.slice(i).join('، '));
+       watch=setTimeout(fail,route==='media'?(file?3200:1600):4200);
+       if(route==='media')return media(file||'data:audio/mpeg;base64,'+embedded);
+       if(route==='buffer'&&(!context||context.state==='closed'))return fail();
+       if(route==='blob'&&(!window.Blob||!window.URL||!URL.createObjectURL||!URL.revokeObjectURL))return fail();
+       const data=readBytes();
+       const ready=route==='buffer'&&resumed?Promise.all([data,resumed]).then(pair=>pair[0]):data;
+       ready.then(raw=>{
+         if(!active(n))return;
+         pending=null;
+         bytes=raw;
+         if(route==='blob'){
+           objectURL=URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'}));
+           return media(objectURL);
+         }
+         if(context.state==='suspended'||context.state==='interrupted')return fail();
+         context.decodeAudioData(bytes.slice(0),buffer=>{
+           if(!active(n))return;
+           try{
+             source=context.createBufferSource();
+             source.buffer=buffer;
+             source.playbackRate.value=opt.slow ? .77 : 1;
+             source.connect(context.destination);
+             source.onended=()=>done(n);
+             const start=context.currentTime, duration=buffer.duration/source.playbackRate.value;
+             source.start(0);started();
+             watch=setTimeout(()=>{
+               if(!active(n))return;
+               if(context.currentTime-start+.05<duration)fail();
+               else done(n);
+             },duration*1000+1600);
+           }catch(e){fail();}
+         },fail);
+       }).catch(fail);
+     }catch(e){fail();}
+   }
+   tryNext();
  }
  play(0);
 }

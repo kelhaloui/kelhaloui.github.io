@@ -40,7 +40,7 @@ server.listen(0,'127.0.0.1',async()=>{
  for(let lv=0;lv<13;lv++){
    await p.click('#levels');
    await p.click('#lv-'+lv);
-   const card=await hear('4',lv>=4&&lv!==10?/\.mp3\?v=1\.2\.0/:null);
+   const card=await hear('4',lv>=4&&lv!==10?/\.mp3\?v=1\.3\.0/:null);
    const guide=await hear(lv%2?'6':'#guide',new RegExp('^g'+String(lv).padStart(2,'0')+'\\.mp3'));
    console.log('Level',lv+1,'card',card,'guide',guide);
    if(!lv)await hear('5',/embedded/);
@@ -58,6 +58,37 @@ server.listen(0,'127.0.0.1',async()=>{
  assert.equal(await p.evaluate(()=>lastSound.playbackRate),0.77);
  await p.click('#options');await p.click('#toggle-sound');await p.click('#close');
  const old=await count();await p.keyboard.press('6');await p.keyboard.press('4');await p.waitForTimeout(300);assert.equal(await count(),old);
+ await p.click('#options');await p.click('#toggle-sound');await p.click('#close');
+ await p.click('#levels');await p.click('#lv-0');
+ await p.evaluate(()=>{
+  const src=AudioBufferSourceNode.prototype;
+  const begin=src.start,end=src.stop;
+  window.started=[];window.canceled=0;
+  src.start=function(...args){started.push([this.buffer.duration,this.playbackRate.value]);return begin.apply(this,args)};
+  src.stop=function(...args){canceled++;return end.apply(this,args)};
+  const media=HTMLMediaElement.prototype,play=media.play;
+  media.play=function(){
+    if(this.src.startsWith('data:'))return Promise.reject(Error('Data URL rejected by TV'));
+    if(this.src.startsWith('blob:'))return play.call(this);
+    if(window.forceError)return Promise.reject(Error('TV rejected MP3'));
+    return new Promise(()=>{});
+  };
+ });
+ await p.keyboard.press('4');
+ await p.waitForFunction(()=>started.length===1);
+ assert.ok(await p.evaluate(()=>started[0][0]>.05&&Math.abs(started[0][1]-.77)<.001));
+ await p.keyboard.press('6');
+ await p.waitForFunction(()=>started.length===2);
+ assert.ok(await p.evaluate(()=>started[1][0]>1));
+ const stopped=await p.evaluate(()=>canceled);
+ await p.click('#next');
+ assert.equal(await p.evaluate(()=>canceled),stopped+1);
+ await p.keyboard.press('6');await p.click('#next');await p.waitForTimeout(3500);
+ assert.equal(await p.evaluate(()=>started.length),2);
+ await p.evaluate(()=>{window.forceError=true;AudioContext.prototype.decodeAudioData=function(data,ok,bad){bad(Error('Decode failed'))}});
+ await hear('4');
+ assert.ok(await p.evaluate(()=>lastSound.src.startsWith('blob:')));
+ console.log('PASS. Simulated TV with data URLs rejected, file playback stalled, active source canceled, pending retry canceled, blob replay verified.');
  assert.deepEqual(errors,[]);console.log('PASS. Played 13 levels and guides, example and letter, cached byte range, offline replay, slow and mute.');
  }catch(e){console.error(String(e).slice(0,520));process.exitCode=1}finally{await browser.close();server.close()}
 });

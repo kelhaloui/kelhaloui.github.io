@@ -76,7 +76,7 @@ const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
 const html=read('index.html'),sw=read('sw.js');
 assert.match(READ_VERSION,/^\d+\.\d+\.\d+$/);
 assert.ok(sw.includes('version.js?v='+READ_VERSION));
-assert.ok(html.includes("media-src 'self' data:"));
+assert.ok(html.includes("media-src 'self' data: blob:"));
 for(const bank of ['short','names','long']){
  const file='audio/'+bank+'.js';
  assert.ok(html.includes(file+'?v='+READ_VERSION)&&sw.includes("'"+file+"'"),file);
