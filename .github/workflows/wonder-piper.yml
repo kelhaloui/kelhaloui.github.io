@@ -1,0 +1,48 @@
+name: Render Wonder Island speech
+on:
+  push:
+    branches: [build/wonder-piper-1.1.0]
+    paths:
+      - '.github/workflows/wonder-piper.yml'
+      - 'tools/wonder-piper/**'
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --only-binary=:all: numpy==2.2.6 onnxruntime==1.22.1 lameenc==1.8.1
+      - run: python tools/wonder-piper/render.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wonder-piper-mp3
+          path: rendered/
+          retention-days: 5
+          if-no-files-found: error
+  recordings:
+    needs: render
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: wonder-piper-mp3
+          path: wonder-island/sound/piper/
+      - name: Save generated recordings for review on the audio branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- wonder-island/sound/piper/
+          git diff --cached --quiet && exit 0
+          git commit -m "Render and validate Wonder Island Piper audio"
+          git push origin HEAD:refs/heads/build/wonder-piper-1.1.0
