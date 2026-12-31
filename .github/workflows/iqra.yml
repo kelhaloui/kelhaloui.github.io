@@ -1,4 +1,4 @@
-name: Check pronunciation of isolated and connected letters
+name: Check prompts for hamza and sukun
 on:
   push:
     branches: ['build/read-audition-140']
@@ -23,7 +23,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add tools/samples/
+          git add tools/more/
           if git diff --cached --quiet; then exit 0; fi
           git commit -qm 'Save verified I Read speech and quality checks'
           git push origin HEAD:refs/heads/build/read-audition-140
