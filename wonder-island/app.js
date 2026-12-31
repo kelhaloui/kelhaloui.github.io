@@ -4,6 +4,102 @@ var $=function(id){return document.getElementById(id)}, ui=$('ui'),land=$('land'
 var key='wonder-island.family.v1',data={profiles:[],lang:'en',mute:false,last:0}, volatile=false;
 try { var old=JSON.parse(localStorage.getItem(key)); if(old && Array.isArray(old.profiles)) data=old; }catch(e){volatile=true}
 var p=null,index=-1,view='title',from='title',over='',hot={},actions=[],tick=0,timer,tts=window.voice||{stop:function(){},say:function(l,a,f,d){a.forEach(function(v,i){if(f)f(v,i)});if(d)d()}},digit='',hint=false,selectedAge=3,joining=-1,coopStep=0,coopRight=false,lang=data.lang;
+
+// The visual stage is reconstructed from completed challenges, including old saves.
+var journeyTimer, lastLeg,revisiting=false;
+function atlas(id){
+ return '<i class="winged w'+id+'" style="background-position:'+(id%3*50)+'% '+(id<3?0:100)+'%"></i>'
+}
+function rainbow(){return '<i class="rainbow"></i>'}
+function crown(){return '<svg class="crown" viewBox="0 0 100 74"><path fill="#ffb213" stroke="#a8570e" stroke-width="3" stroke-linejoin="round" d="M16 62L5 14 32 32 50 6 68 32 95 14 84 62Z"/><path fill="#fff580" d="M17 46L11 23 33 40 50 16 67 40 89 23 83 46Z"/><path stroke="#ffe87c" stroke-width="9" stroke-linecap="round" d="M18 60Q50 53 82 60"/><path fill="#04cfd7" stroke="#fff6b9" stroke-width="3" d="M50 25l10 12-10 13-10-13Z"/><g fill="#ffdd33" stroke="#fff396" stroke-width="2"><circle cx="7" cy="14" r="5"/><circle cx="50" cy="7" r="6"/><circle cx="93" cy="14" r="5"/></g></svg>'}
+function badgeStar(){return '<i class="badgeStar">'+item('star')+'</i>'}
+function avatar(a,mode){
+ if(!Trail.known(a))return a.young?art('egg'+a.pet,mode||'questEgg'):'<div class="sos"><i></i><strong>SOS</strong></div>';
+ var n=a.n,stage=Trail.stage(n),grown=stage>=4;
+ return '<div class="buddy stage'+stage+' age'+Math.min(n,6)+' animal'+a.pet+'"><div class="figure">'+
+  (stage>=6?rainbow():'')+(grown?atlas(a.pet):stage===3?'<i class="standing" style="background-position:33.33333% '+a.pet*25+'%"></i>':art(pets[a.pet]))+
+  (stage===2||stage===3?badgeStar():'')+(stage>=5?crown():'')+
+  (stage>=3?'<i class="glint"></i><i class="glint two"></i>':'')+'</div></div>'
+}
+function growth(a){
+ var st=Trail.stage(a.n),goal=Trail.stops[st],from=Trail.stops[st-1]||0;
+ var forms=[T('Baby','Bébé','صَغِيرٌ'),T('Star','Étoile','نَجْمَةٌ'),T('Explorer','Explorateur','مُسْتَكْشِفٌ'),T('Wings','Ailes','أَجْنِحَةٌ'),T('Crown','Couronne','تَاجٌ'),T('Rainbow','Arc-en-ciel','قَوْسُ قُزَحَ')];
+ var filled=goal?Math.floor(100*(a.n-from)/(goal-from)):100;
+ return '<div class="growth">'+txt(tr(petNames[a.pet]))+'<i><b style="width:'+filled+'%"></b></i>'+
+ (goal?txt(forms[st])+' '+num((a.n-from)+' / '+(goal-from)):txt(forms[5])+ico('star'))+'</div>'
+}
+function tracks(r,spot,small){
+ return '<div class="trailBar'+(small?' miniRoute':'')+'" aria-hidden="true">'+r.path.map(function(v,i){
+  return '<div class="stop '+v+(i===spot?' now':i<spot?' past':'')+'">'+(i<spot?ico('tick'):i===3?(r.key==='nest'?art('egg'+p.pet,'finalEgg'):r.key==='rescue'?item('footprint'):atlas(5)):'')+'</div>'
+ }).join('')+'</div>'
+}
+function weather(key){
+ var theme=({forest:'glows',peak:'snow',garden:'petals',island:'bubbles',reef:'glows',lagoon:'bubbles',bridge:'petals',cave:'glows',portal:'glows'})[key];
+ var s='<div class="air '+theme+'" aria-hidden="true">';
+ for(var i=0;i<12;i++)s+='<i style="left:'+((i*41+4)%99)+'%;animation-delay:-'+(i*1.72%6)+'s;animation-duration:'+(4+i%5*1.12)+'s"></i>';
+ return s+'</div>'
+}
+function takeStep(to,r){
+ // Commit the destination before the animation. Reloading can never award a second step.
+ p.page=to;lastLeg=r;p.lastWalk=r;save();nav('journey')
+}
+function travelled(){
+ if(view!=='journey')return;
+ if(revisiting){revisiting=false;view='map';pop('album');return}
+ nav(p.page)
+}
+function walkScene(){
+ var r=lastLeg,step=r.step+1,stop=r.path[step],n=p.n,stage=Trail.stage(n);
+ var milestone=n>3&&Trail.stops.indexOf(n)!==-1;
+ var title=milestone?tr(Questions.labels['grow'+n]):tr(Trail.spots[stop]);
+ var hatched=Trail.known(p),moves;
+ if(!hatched) moves=p.young?art('egg'+p.pet,'travEgg'):'<div class="tracking">'+item('footprint')+item('footprint')+'</div>';
+ else if(stage>=4)moves=avatar(p);
+ else moves='<div class="walking" style="background-position-y:'+p.pet*25+'%"></div>';
+ var chest=step===3&&hatched;
+ if(milestone)moves+='<i class="riseStars">'+ico('star')+ico('star')+ico('star')+'</i>';
+ if(n===12)moves='<div class="beforeWings"><div class="walking" style="background-position-y:'+p.pet*25+'%"></div></div>'+moves;
+ if(!hatched&&step===3)title=p.young?T('The egg is moving!','L’œuf bouge !','الْبَيْضَةُ تَتَحَرَّكُ!'):T('You found the trail!','Tu as trouvé la piste !','وَجَدْتَ الْأَثَرَ!');
+ return '<section class="journey through-'+stop+(milestone?' milestone':'')+'">'+
+ '<div class="viewTrail '+stop+'"></div>'+weather(stop)+
+ '<div class="journeyTitle">'+txt(title)+'</div>'+tracks(r,step,false)+
+ '<div class="ground">'+(stage>=6?'<div class="streaks"></div>':'')+
+ '<div class="traveller '+(stage>=4?'soaring':'')+' at'+n+' sizeAt'+Math.min(n,9)+'">'+moves+'</div>'+
+ '<div class="pickup">'+(chest?atlas(5):item(r.icon))+'</div><div class="treasure">'+item('star')+'</div>'+
+ '<div class="puffs"><i></i><i></i><i></i></div></div>'+
+ btn('OK 0 back',txt(T('Skip','Passer','تَخَطَّ'))+k('OK'),travelled,'glass skipTrip')+'</section>'
+}
+function runWalk(){
+ var skipMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ var grow=p.n>3&&Trail.stops.indexOf(p.n)!==-1,span=skipMotion?440:grow?3750:2340;
+ if(!data.mute&&!skipMotion){
+  if(grow)speak(['?grow'+p.n]);
+  if(tts.steps)tts.steps(Trail.stage(p.n)>=4,grow)
+ }
+ journeyTimer=setTimeout(travelled,span)
+}
+function markTrip(a){
+ var r=Trail.route(a);Trail.progress(a,r);return r
+}
+var artwork={};
+function warm(name){
+ if(artwork[name])return;
+ var pic=artwork[name]=new Image();
+ pic.onerror=function(){delete artwork[name]};pic.src='art/'+name+'.png'
+}
+function mapBadge(i){
+ var n=(p.trips||{})[places[i]]||0;
+ return n?'<span class="visited">'+ico('tick')+(n>1?num(n):'')+'</span>':''
+}
+function pickPlace(i){
+ p.place=places[i];play('question')
+}
+function road(){
+ var r=Trail.route(p);return '<div class="myRoad">'+tracks(r,r.step+(p.solved?1:0),true)+'</div>'
+}
+
+// Keep a partially played 1.4 question intact until it has been completed.
+data.profiles.forEach(function(a){if(a&&!a.trailVersion){if(a.page==='question')a.classic=true;a.trailVersion=1}});
 function save(){try{localStorage.setItem(key,JSON.stringify(data))}catch(e){volatile=true}}
 function T(en,fr,ar){return lang==='fr'?fr:lang==='ar'?ar:en}
 function tr(a){return lang==='ar'&&tts.arabicCaption?tts.arabicCaption(a[2]):T.apply(null,a)}
@@ -54,7 +150,7 @@ function sound(){return btn('9',ico(data.mute?'off':'sound'),mute,'pill round',T
 function full(){return btn('4',ico('full'),function(){try{var elem=document.documentElement;var pr=document.fullscreenElement?document.exitFullscreen():elem.requestFullscreen?elem.requestFullscreen():elem.webkitRequestFullscreen();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}},'pill round',T('Full screen · 4','Plein écran · 4','مِلْءُ الشَّاشَةِ · 4'))}
 function mute(){data.mute=!data.mute;save();render()}
 function speak(a,on,done){if(!data.mute)tts.say(lang,a,on,done);else if(done)done()}
-function stop(){tick++;clearTimeout(guideTimer);tts.stop();$('toast').className=''}
+function stop(){tick++;clearTimeout(journeyTimer);clearTimeout(guideTimer);tts.stop();$('toast').className=''}
 function pop(n){over=n;render()}
 function nav(n){view=n;over='';digit='';hint=false;render()}
 function play(page){p.page=page;save();nav(page)}
@@ -64,7 +160,7 @@ function options(){pop('options')}
 function choose(i){index=i;p=data.profiles[i];data.last=i;save();if(!p){selectedAge=3;nav('age')}else nav('recap')}
 function start(age){
  var young=age<=4;
- p={age:age,young:young,level:[1,2,4,5][age-3],round:0,solo:!young,streak:0,rank:0,stats:{},n:0,seed:Math.floor(Math.random()*999999),pet:young?0:Math.floor(Math.random()*5),page:young?'eggs':'opening',place:young?'nest':'rescue',found:[],inbox:[],decor:[],house:0,route:young?[0,2,3,4,1]:[1,3,4,2,0],book:0,line:0,storyDone:0,turn:0,history:[],solved:false,tried:0,clue:-1};
+ p={trailVersion:1,age:age,young:young,level:[1,2,4,5][age-3],round:0,solo:!young,streak:0,rank:0,stats:{},n:0,seed:Math.floor(Math.random()*999999),pet:young?0:Math.floor(Math.random()*5),page:young?'eggs':'opening',place:young?'nest':'rescue',found:[],inbox:[],decor:[],house:0,route:young?[0,2,3,4,1]:[1,3,4,2,0],book:0,line:0,storyDone:0,turn:0,history:[],solved:false,tried:0,clue:-1};
  data.profiles[index]=p;play(p.page)
 }
 function title(){
@@ -76,7 +172,7 @@ function title(){
  '<div class="cast">'+pet(3,'smallbird')+pet(0,'hero')+pet(4,'kitten')+'</div>'+
  '<div class="shines">'+ico('star')+ico('star')+ico('star')+'</div>'+
  footer(btn('0 back',ico('apps')+txt(T('My apps','Mes applis','تَطْبِيقَاتِي'))+k(0),function(){location.href='../'},'glass')+'<div class="spacer"></div>'+btn('8',ico('chart')+txt(T('Parents','Parents','لِلْأَهْلِ'))+k(8),function(){pop('parents')},'glass'))+
- '<div class="version">v1.4.0</div>'
+ '<div class="version">v1.5.0</div>'
 }
 function frame(heading,middle,bottom){return '<section class="center"><h2>'+txt(heading)+'</h2>'+middle+(bottom||'')+'</section>'}
 function cards(title,fn,coop){
@@ -85,7 +181,7 @@ function cards(title,fn,coop){
  var a=list[i],newOne=!a;
  if(coop&&index===i)return;
  var value=newOne?T('New island','Nouvelle île','جَزِيرَةٌ جَدِيدَةٌ'):T('Island ','Île ','جَزِيرَةٌ ')+num(i+1);
- s+=btn(''+(i+1),k(i+1)+(newOne?ico('plus'):art(a.n>=3?pets[a.pet]:(a.young?'egg'+a.pet:'egg3')))+'<strong>'+txt(value)+'</strong>'+(newOne?'':'<small>'+txt(T('Age ','Âge ','الْعُمُرُ ')+num(a.age)+' · '+level(a))+'</small>'),function(){fn(i)},'card'+(newOne?' empty':''))
+ s+=btn(''+(i+1),k(i+1)+(newOne?ico('plus'):'<div class="profileBuddy">'+avatar(a)+'</div>')+'<strong>'+txt(value)+'</strong>'+(newOne?'':'<small>'+txt(T('Age ','Âge ','الْعُمُرُ ')+num(a.age)+' · '+level(a))+'</small>'),function(){fn(i)},'card'+(newOne?' empty':''))
  })(i);
  if(!coop)hot.OK=function(){fn(Math.min(data.last,list.length))};
  return frame(title,'<div class="cards">'+s+'</div>')
@@ -103,11 +199,11 @@ function eggs(){
 
 function menuBtn(keys){return btn(keys||'0 back',ico('menu')+txt(T('Menu','Menu','الْقَائِمَةُ'))+(keys?k('Y'):k(0)),options)}
 function stepOut(){play(p.n>=6?'map':'question')}
-function roundTitle(){return p.n<3?(p.young?T('The mystery egg','L’œuf mystère','الْبَيْضَةُ الْغَامِضَةُ'):T('The island rescue','Au secours !','مُهِمَّةُ الْإِنْقَاذِ')):p.n<6?T('A new friend','Un nouvel ami','صَدِيقٌ جَدِيدٌ'):tr(tales[p.route[p.book%5]][0])}
+function roundTitle(){return p.page==='tale'&&p.shownBook!==undefined?tr(tales[p.shownBook][0]):!Trail.known(p)?(p.young?T('The mystery egg','L’œuf mystère','الْبَيْضَةُ الْغَامِضَةُ'):T('The island rescue','Au secours !','مُهِمَّةُ الْإِنْقَاذِ')):p.n<6?T('A new friend','Un nouvel ami','صَدِيقٌ جَدِيدٌ'):tr(tales[p.route[p.book%5]][0])}
 function recap(){
  var msg=p.n===0?T('A new adventure is waiting!','Une aventure t’attend !','مُغَامَرَةٌ جَدِيدَةٌ بِانْتِظَارِكَ!'):p.last?tr(p.last):tr(skills[p.level-1]);
  var gift=p.inbox.length?'<div class="gift">'+p.inbox.map(function(i){return item(i)}).join('')+txt(T('A gift for you!','Un cadeau pour toi !','هَدِيَّةٌ لَكَ!'))+'</div>':'';
- return bar(backButton(profiles),language()+sound())+story(roundTitle(),msg,next(T('Continue','Continuer','نُكْمِلُ'),function(){p.inbox=[];play(p.page)}),p.n<3?art('egg'+(p.young?p.pet:3),'bigEgg'):pet(p.pet),gift)
+ return bar(backButton(profiles),language()+sound())+story(roundTitle(),msg,next(T('Continue','Continuer','نُكْمِلُ'),function(){p.inbox=[];play(p.page)}),avatar(p,'bigEgg'),gift)
 }
 function story(h,m,ctl,ill,more){
  return '<section class="story"><div class="illustration">'+ill+'</div><div class="paper"><h2>'+txt(h)+'</h2><p>'+txt(m)+'</p>'+(more||'')+ctl+'</div></section>'
@@ -120,39 +216,51 @@ function sceneCard(){
  button=T('Let’s go','Allons-y','هَيَّا بِنَا')
  }else if(view==='clue'){
  h=T('Clue ','Indice ','الدَّلِيلُ ')+num(n)+' / 3';msg=tr(p.last);
- image=p.young?'<div class="eggReveal">'+(n>1?art(pets[p.pet],'peek'):item('star'))+art('egg'+p.pet,'bigEgg')+'</div>':item(['','plank','footprint','star'][n]);
+ image=p.young?'<div class="eggReveal">'+item(n===3?'star':n===2?'footprint':'leaf')+art('egg'+p.pet,'bigEgg')+'</div>':item(['','plank','footprint','star'][n]);
  if(n===3){fn=function(){p.found=[p.pet];p.last=p.young?['Your egg hatched!','Ton œuf a éclos !','فَقَسَتِ الْبَيْضَةُ!']:['You saved a little friend!','Tu as sauvé un petit ami !','أَنْقَذْتَ صَدِيقًا صَغِيرًا!'];play('baby')};button=p.young?T('Hatch','Éclore','اِفْقِسِ الْبَيْضَةَ'):T('Find out','Découvrir','لِنَكْتَشِفْ')}
  }else if(view==='baby'||view==='grow'){
- h=tr(petNames[p.pet]);msg=tr(p.last);image=pet(p.pet,'size'+n);
+ h=tr(petNames[p.pet]);msg=tr(p.last);image=avatar(p);extra=growth(p);
  if(n===6){button=T('Open map','Voir la carte','الْخَرِيطَةُ');fn=function(){play('map')}}
  }else if(view==='tale'){
  var book=tales[p.shownBook],end=p.shownLine===book.length-1;
- h=tr(book[0]);msg=tr(p.last);image=end?pet(endings[p.shownBook]):item(['star','shell','crystal','footprint','fish'][p.shownBook]);
+ h=tr(book[0]);msg=tr(p.last);image=avatar(p)+(end&&endings[p.shownBook]!==p.pet?'<div class="visitor">'+art(pets[endings[p.shownBook]])+'</div>':'<div class="treasureToken">'+item(['star','shell','crystal','footprint','fish'][p.shownBook])+'</div>');
  extra='<div class="dots">'+book.slice(1).map(function(_,i){return '<b class="'+(i<p.shownLine?'lit':'')+'"></b>'}).join('')+'</div>';
- button=T('Explore','Explorer','اِسْتَكْشِفْ');fn=function(){play('map')}
+ button=T('Explore','Explorer','اِسْتَكْشِفْ');fn=function(){play('map')};
+ if(p.house<Math.floor(p.n/3))extra+=btn('8',atlas(5)+txt(T('Decorate','Décorer','زَيِّنْ بَيْتَكَ'))+k(8),function(){pop('house')},'giftEarned')
  }
- return bar(menuBtn(),sound())+story(h,msg,next(button,fn),image,extra)
+ return weather(scene())+bar(menuBtn(),sound())+story(h,msg,next(button,fn),image,extra)
 }
 function unlock(){return Math.min(6,3+Math.floor((p.n-6)/3))}
 function mapScreen(){
  var outer=bar(menuBtn(),btn('7',ico('star')+num(p.n)+' · '+txt(T('Album','Album','الْأَلْبُومُ'))+k(7),function(){pop('album')}));
+ var suggested=Trail.propose(p,places,unlock());
  var s=names.map(function(a,i){
  if(i>=unlock())return '<div class="cloud c'+i+'"><div></div></div>';
- return btn((i+1)+(i<3?' '+['R','G','Y'][i]:''),k(i+1)+txt(tr(a)),function(){p.place=places[i];play('question')},'pin c'+i)
+ return btn((i+1)+(i<3?' '+['R','G','Y'][i]:''),k(i+1)+txt(tr(a))+mapBadge(i),function(){pickPlace(i)},'pin c'+i+(i===suggested?' suggested':''))
  }).join('');
  return outer+'<div class="mapheading">'+txt(T('Where next?','Où allons-nous ?','إِلَى أَيْنَ؟'))+'</div>'+s+
- footer(btn('8',ico('home')+txt(T('Treehouse','Cabane','بَيْتُ الشَّجَرَةِ'))+k(8),function(){pop('house')})+'<div class="spacer"></div>'+btn('9 B',ico('plus')+txt(T('Family','Famille','الْعَائِلَةُ'))+k(9),function(){pop('family')}))
+ '<div class="mapBuddy c'+suggested+'">'+avatar(p)+'</div>'+
+ footer(btn('8',ico('home')+txt(T('Treehouse','Cabane','بَيْتُ الشَّجَرَةِ'))+k(8),function(){pop('house')})+'<div class="spacer"></div>'+btn('OK',txt(T('Explore','Explorer','اِسْتَكْشِفْ'))+ico('next')+txt(tr(names[suggested]))+k('OK'),function(){pickPlace(suggested)},'gold goTrip')+'<div class="spacer"></div>'+btn('9 B',ico('plus')+txt(T('Family','Famille','الْعَائِلَةُ'))+k(9),function(){pop('family')}))
 }
 function scene(){
  if(!p)return 'island';
  if(view==='map')return 'map';
  if(view==='eggs'||view==='age'||view==='recap')return 'island';
- if(view==='tale')return ['forest','reef','island','peak','cave'][p.shownBook];
- return ({bay:'island',garden:'forest',nest:'forest',rescue:p.n<2?'reef':'cave'})[p.place]||p.place
+ if(view==='journey')return lastLeg.path[lastLeg.step];
+ if(view==='coop')return p.teamRounds?['island','forest','garden','peak','cave','lagoon'][(p.teamRounds-1)%6]:'garden';
+ if((view==='clue'||view==='tale'||view==='grow'||view==='baby')&&p.arrival)return p.arrival;
+ var r=Trail.route(p);return r.path[r.step]
 }
 function puzzle(){
- if(view==='coop'){var pair=Maths.make(coopStep?5:1,coopStep?0:2,coopStep?'rescue':'garden',lang,p.seed);pair.icon='berry';if(coopStep){pair.prompt=T('Three berries and two more. How many in all?','Trois baies et deux de plus. Combien en tout ?','ثَلَاثُ حَبَّاتِ تُوتٍ وَحَبَّتَانِ إِضَافِيَّتَانِ. كَمِ الْمَجْمُوعُ؟');pair.tokens=[3,'plus',2,'equals']}else{pair.tokens=['count']}return pair}
- var q=Maths.make(p.level,p.n<3?p.n:p.round,p.n>=3&&p.n<6?'garden':p.place,lang,p.seed+p.n*3571);if(p.n>=3&&p.n<6&&q.kind==='count')q.icon='berry';return later(q)
+ if(view==='coop'){
+   var matchNo=p.teamRounds||0;
+   if(matchNo){
+    var idx=(matchNo-1)%6,place=['bay','forest','garden','peak','cave','reef'][idx],salt=p.seed+matchNo*59;
+    var task=Variety.make(coopStep?5:1,coopStep?[2,1,5,6,3,9][idx]:[1,2,4,7,0,5][idx],place,lang,salt);
+    task.team=true;return task
+   }
+   var pair=Maths.make(coopStep?5:1,coopStep?0:2,coopStep?'rescue':'garden',lang,p.seed);pair.icon='berry';if(coopStep){pair.prompt=T('Three berries and two more. How many in all?','Trois baies et deux de plus. Combien en tout ?','ثَلَاثُ حَبَّاتِ تُوتٍ وَحَبَّتَانِ إِضَافِيَّتَانِ. كَمِ الْمَجْمُوعُ؟');pair.tokens=[3,'plus',2,'equals']}else{pair.tokens=['count']}return pair}
+ var q=(p.classic?Maths:Variety).make(p.level,p.n<3?p.n:p.round,p.n>=3&&p.n<6?'garden':p.place,lang,p.seed+p.n*3571);if(p.n>=3&&p.n<6&&q.kind==='count')q.icon='berry';return later(q)
 }
 // Keep one short queue per child. Revisit with different choices after
 // two intervening tasks, without replacing any of the opening scenes.
@@ -171,7 +279,8 @@ function saveReview(q,manual){
 }
 function later(q){
  if(!isReview())return q;
- var o=p.reviews[0].origin,again=Maths.make(o.level,o.turn,o.place,lang,o.seed);
+ var o=p.reviews[0].origin,again=Variety.make(o.level,o.turn,o.place,lang,o.seed);
+ if(again.display!==p.reviews[0].fact)again=Maths.make(o.level,o.turn,o.place,lang,o.seed);
  again.review=true;again.origin=o;
  if(o.place!=='rescue')again.icon=q.icon;
  again.choices.push(again.choices.shift());return again
@@ -267,8 +376,10 @@ function status(){
  return p.stats[n]||(p.stats[n]={count:0,together:0,first:0,help:0})
 }
 function advance(){
+ var route=markTrip(p);
+ p.arrival=route.path[route.step+1];
  var s=status(),manual=p.manual===undefined?!p.solo:p.manual,first=p.tried===0&&!p.help&&!p.modelled,previous=p.level;
- saveReview(puzzle(),manual);
+ saveReview(puzzle(),manual);delete p.classic;
  s.count++;if(manual)s.together++;else if(first)s.first++;else s.help++;
  p.streak=manual?p.streak:first?p.streak+1:0;
  if(manual||p.tried<=1)p.round++;
@@ -281,13 +392,13 @@ function advance(){
  delete p.manual;p.help=0;p.modelled=false;
  p.n++;p.rank=Math.max(p.rank,p.level);p.solved=false;p.tried=0;p.counted=p.match=false;p.typed='';
  if(p.n<=3){
- p.last=p.young?clues[p.n-1][p.pet]:rescueText[p.n-1];play('clue')
+ p.last=p.young?clues[p.n-1][p.pet]:rescueText[p.n-1];takeStep('clue',route)
  }else if(p.n<=6){
  p.last=[
  ['Your little friend can stand!','Ton ami tient debout !','صَدِيقُكَ الصَّغِيرُ يَسْتَطِيعُ الْوُقُوفَ!'],
  ['Look! Your friend is following you.','Regarde ! Ton ami te suit.','اُنْظُرْ! صَدِيقُكَ يَتْبَعُكَ.'],
  ['Your friend found a path to a secret map!','Ton ami a trouvé un chemin vers une carte secrète !','اِكْتَشَفَ صَدِيقُكَ طَرِيقًا إِلَى خَرِيطَةٍ سِرِّيَّةٍ!']
- ][p.n-4];play('grow')
+ ][p.n-4];takeStep('grow',route)
  }else{
  p.turn++;
  if(p.turn%3===0){
@@ -298,8 +409,8 @@ function advance(){
  var partner=endings[p.shownBook];if(p.found.indexOf(partner)<0)p.found.push(partner);
  p.book++;p.line=0
  }
- play('tale')
- }else play('question')
+ takeStep('tale',route)
+ }else takeStep('question',route)
  }
 }
 function sizes(n){return n>12?'tiny':n>6?'mini':n>3?'mid':''}
@@ -312,18 +423,25 @@ function draw(q,solved){
  if(q.kind==='compare'||q.kind==='measure'){style='compare';m=[a,b].map(function(val,i){return '<div class="pair">'+objects(val,q.kind==='measure'?'block':c,0,'')+'<strong>'+val+'</strong></div>'}).join('');
  }else if(q.kind==='sequence'){
  m=q.items.map(function(x){return '<b class="seq '+(x==='?'?'gap':'')+'">'+(x==='?'&&solved?q.answer:x)+'</b>'}).join('');eq=''
- }else if(q.kind==='shapes'||q.kind==='colours'){
- m=q.items.map(function(x,i){return objects(1,x,i,x===op?'target':'other')}).join('')
+ }else if(q.kind==='pattern'){
+ style='shapesLine';eq='';
+ m=q.items.map(function(x){return '<b class="seq '+(x==='?'?'gap':'')+'">'+(x==='?'?(solved?item(q.symbols[q.answer]):'?'):item(x))+'</b>'}).join('')
+ }else if(q.kind==='shapes'||q.kind==='colours'||q.variant==='fishOnly'||q.variant==='starsOnly'){
+ m=q.items.map(function(x,i){return objects(1,x,i,x===op?'target count':'other')}).join('')
  }else if(q.kind==='count'){
- m=chunks(a,c,0,'count')
+ m=chunks(a,c,0,'count');
+ if(c==='egg'&&view==='question'&&p.young&&p.n===2){
+   m='<div class="tappingEgg">'+art('egg'+p.pet)+'<div class="taps">'+[1,2,3].map(function(){return '<b class="eggTap count">'+ico('star')+'</b>'}).join('')+'</div></div>'
+ }
  }
  return '<div class="diagram '+style+' '+sizes(total)+'" dir="ltr">'+m+'</div>'+(eq?'<div class="eq" dir="ltr">'+eq.replace('?','<b>'+(solved?q.answer:'?')+'</b>')+'</div>':'')
 }
 // Read only the prompt and the known values until the child asks for help.
 function spokenQuestion(q){
- if(view==='coop')return [coopStep?'?teamAdd':'?teamCount'];
- if(!p.solo&&p.match&&q.kind==='count')return ['?point'];
+ if(view==='coop'&&!q.team)return [coopStep?'?teamAdd':'?teamCount'];
+ if(view!=='coop'&&!p.solo&&p.match&&q.kind==='count')return ['?point'];
  var a=q.tokens.slice(),kind=q.kind;
+ if(q.variant)return q.review?['?review'].concat(a):a;
  if(kind==='fraction')a=['?'+a[0]+a[1]];
  else if(/^(add|sub|multiply|share|tens)$/.test(kind)&&a.length>1)a[a.length-1]='?'+kind;
  else if(kind==='compare')a.push(q.a,'?or',q.b);
@@ -331,6 +449,10 @@ function spokenQuestion(q){
  return a
 }
 function replay(q,solved,auto){
+ if(view==='question'&&p.young&&p.n===2&&!solved){
+   var egg=ui.querySelector('.tappingEgg');
+   if(egg){egg.classList.remove('knock');void egg.offsetWidth;egg.classList.add('knock')}
+ }
  if(Coach.operation(q)&&(solved||learner().help)){
    explain(q,solved,!auto);return
  }
@@ -341,15 +463,15 @@ function replay(q,solved,auto){
      if($('result'))$('result').textContent='1';
      for(var i=1;i<=q.answer;i++)seq.push(i);
      if(answered&&successKey(q)!=='together')seq.push('@'+successKey(q))
-   }else seq=['@'+successKey(q),q.answer];
+   }else seq=['@'+successKey(q),q.kind==='pattern'?'?shape'+q.answer:q.answer];
    speak(seq,function(x,j){
      if(typeof x!=='number')return;
      var units=ui.querySelectorAll('.count');for(var z=0;z<units.length;z++)units[z].classList.toggle('glow',z===j);
      if($('result'))$('result').textContent=String(x)
-   },function(){if($('result'))$('result').textContent=String(q.answer)})
+   },function(){if($('result')&&q.kind!=='pattern')$('result').textContent=String(q.answer)})
  }else{
    var ask=spokenQuestion(q);
-   if(learner().tried&&!Coach.operation(q))ask.unshift(q.kind==='sequence'?'?pattern':'@look');
+   if(learner().tried&&!Coach.operation(q))ask.unshift(q.kind==='sequence'||q.kind==='pattern'?'?pattern':'@look');
    speak(ask)
  }
 }
@@ -368,13 +490,13 @@ function guess(x){
  }
  if(s===p)save();render()
 }
-function typeMode(){return view==='question'&&p.solo&&p.streak>=6&&p.level>=3&&!p.solved}
+function typeMode(){return view==='question'&&p.solo&&p.streak>=6&&p.level>=3&&!p.solved&&puzzle().kind!=='pattern'}
 function keypad(){
  return '<div class="keypad">'+[1,2,3,4,5,6,7,8,9,0].map(function(x){return btn(''+x,''+x,function(){digit=(digit.length>=3?'':digit)+x;p.typed=digit;save();if($('extraHelp'))$('extraHelp').hidden=!!digit;$('typed').textContent=digit},'digit')}).join('')+btn('R',ico('back'),function(){digit=digit.slice(0,-1);p.typed=digit;save();if($('extraHelp'))$('extraHelp').hidden=!!digit;$('typed').textContent=digit||'?'},'digit del')+btn('OK G',k('OK'),function(){if(digit)guess(+digit);else if(!p.help||p.help<2)showHelp()},'gold enter')+'</div>'
 }
 function answerButtons(q,match){
  return '<div class="choices">'+q.choices.map(function(x,i){
- return btn((match?'':((i+1)+' '+['R','G','Y'][i])),(match?'':k(i+1))+x,function(){guess(x)},'choice '+(match?'neutral':'color'+i))}).join('')+'</div>'
+ return btn((match?'':((i+1)+' '+['R','G','Y'][i])),(match?'':k(i+1))+(q.kind==='pattern'?item(q.symbols[x]):x),function(){guess(x)},'choice '+(q.kind==='pattern'?'shapeChoice ':'')+(match?'neutral':'color'+i))}).join('')+'</div>'
 }
 function question(){
  var q=puzzle(),coop=view==='coop',solved=coop?coopRight:p.solved,typed=typeMode(),match=!coop&&!p.solo&&p.match;
@@ -384,11 +506,11 @@ function question(){
  if(s.modelled)q.choices.push(q.choices.shift());
  hint=!!s.tried&&!solved;
  var header=bar(coop?backButton(function(){nav('map')}):menuBtn(typed?'Y back':null),'<div class="level">'+ico('star')+txt(coop?T('Island ','Île ','جَزِيرَةٌ ')+num(who+1):level(p))+'</div>'+btn(typed?'B':'B 4',ico('sound')+(typed?k('B'):k(4)),function(){replay(q,solved)},'pill',T('Replay','Réécouter','أَعِدِ الصَّوْتَ')));
- var f='',result='',msg=q.prompt,ctl='',pic=p.n<3&&!coop?(p.young?art('egg'+p.pet,'questEgg'):'<div class="sos"><i></i><strong>SOS</strong></div>'):pet(friend.pet);
- if(coop&&coopStep===0)msg=T('How many berries can you find?','Combien de baies vois-tu ?','كَمْ حَبَّةَ تُوتٍ تَرَى؟');
+ var f='',result='',msg=q.prompt,ctl='',pic=avatar(friend);
+ if(coop&&!q.team&&coopStep===0)msg=T('How many berries can you find?','Combien de baies vois-tu ?','كَمْ حَبَّةَ تُوتٍ تَرَى؟');
  if(solved){
- result='<b id="result">'+q.answer+'</b>';
- ctl=next(T('Continue','Continuer','نُكْمِلُ'),coop?function(){if(coopStep){p.decor.push('star');data.profiles[joining].decor.push('star');save();nav('map');toast(T('A star for each island!','Une étoile pour chaque île !','نَجْمَةٌ لِكُلِّ جَزِيرَةٍ!'))}else{team={tried:0};coopRight=false;coopStep=1;nav('coop')}}:advance);
+ result='<b id="result">'+(q.kind==='pattern'?item(q.symbols[q.answer]):q.answer)+'</b>';
+ ctl=next(coop?T('Continue','Continuer','نُكْمِلُ'):T('Let’s go!','En route !','هَيَّا بِنَا!'),coop?function(){if(coopStep){p.teamRounds=(p.teamRounds||0)+1;p.decor.push('star');data.profiles[joining].decor.push('star');save();nav('map');toast(T('A star for each island!','Une étoile pour chaque île !','نَجْمَةٌ لِكُلِّ جَزِيرَةٍ!'))}else{team={tried:0};coopRight=false;coopStep=1;nav('coop')}}:advance);
  }else if(study){
  ctl=next(Coach.text('myturn',lang),myTurn)
  }else if(!p.solo&&!coop){
@@ -402,17 +524,17 @@ function question(){
  }else ctl=answerButtons(q,false);
  if(solved)msg=q.kind==='count'&&successKey(q)==='together'?Coach.text('countWithMe',lang):words(successKey(q));
  else if(op&&phase)msg=phase===2?Coach.text('check',lang):promptFor(q);
- else if(hint&&!op)f=txt(promptFor(q));
+ else if(hint&&!op)f=txt(q.kind==='pattern'?Coach.text('pattern',lang):promptFor(q));
  var assist='';
  if(op&&!solved&&phase<2){
    var key=coop||p.solo?'OK':'5';
    var action=btn(typed?'':key,k(key)+txt(Coach.text(phase?'how':'help',lang)),showHelp,'pill helpBtn');
    assist='<div id="extraHelp" class="assist'+(hint?' hintText':'')+'"'+(typed&&digit?' hidden':'')+'>'+action+'</div>'
  }
- var meta=coop?T('Together','Ensemble','مَعًا'):p.n<6?roundTitle():tr(names[places.indexOf(p.place)]);
+ var meta=coop?T('Together','Ensemble','مَعًا'):tr(Trail.spots[scene()]);
  var step=coop?coopStep:p.n<6?p.n%3:p.turn%3;
  var badge='<span class="progress">'+txt(meta)+' <i>'+(step+1)+' / '+(coop?2:3)+'</i></span>';
- return header+'<div class="lesson '+(solved?'solved ':'')+(hint?'hint ':'')+(op?'doing':'')+'"><div class="mascot">'+pic+'</div><div class="board">'+badge+'<h2>'+txt(msg)+'</h2>'+(op?problem(q,solved):draw(q,solved))+'</div></div>'+
+ return header+'<div class="lesson '+(solved?'solved ':'')+(hint?'hint ':'')+(op?'doing':'')+'"><div class="mascot">'+pic+(coop?'':road())+'</div><div class="board">'+badge+'<h2>'+txt(msg)+'</h2>'+(op?problem(q,solved):draw(q,solved))+'</div></div>'+
  '<div class="answer">'+result+ctl+'</div>'+assist+(f?'<div class="hintText">'+f+'</div>':'')+
  (!coop&&!solved&&!typed?footer(btn('8',ico('back')+txt(T('Easier','Plus facile','أَسْهَلُ'))+k(8),easier,'glass')+'<div class="spacer"></div>'+btn('9',txt(mode())+k(9),toggleMode,'glass')):'')
 }
@@ -457,12 +579,14 @@ function overlay(){
  return dialog(T('Island ','Île ','جَزِيرَةٌ ')+num(index+1)+' · '+level(p),s,'wide',function(){if(view==='title'){index=-1;p=null;pop('parents')}else close()})
  }
  if(over==='album'){
- s='<div class="collection">'+pets.map(function(v,i){return p.found.indexOf(i)!==-1?art(v):art('egg'+i,'locked')}).join('')+'</div><p>'+txt(T('Friends','Amis','الْأَصْدِقَاءُ')+' '+num(p.found.length+' / 5')+' · '+T('Mysteries solved','Mystères résolus','أَلْغَازٌ مَحْلُولَةٌ')+' '+num(p.book))+'</p>';
+ s='<div class="collection">'+pets.map(function(v,i){return i===p.pet?'<div class="albumBuddy">'+avatar(p)+'</div>':p.found.indexOf(i)!==-1?art(v):art('egg'+i,'locked')}).join('')+'</div><p>'+txt(T('Friends','Amis','الْأَصْدِقَاءُ')+' '+num(p.found.length+' / 5')+' · '+T('Mysteries solved','Mystères résolus','أَلْغَازٌ مَحْلُولَةٌ')+' '+num(p.book))+'</p>';
+ s+=growth(p);
+ if(p.lastWalk)s+=btn('OK',ico('play')+txt(T('Watch again','Revoir le trajet','شَاهِدِ الرِّحْلَةَ مُجَدَّدًا'))+k('OK'),function(){lastLeg=p.lastWalk;revisiting=true;nav('journey')},'revisit pill');
  if(p.history.length)s+='<p>'+txt(tr(p.history[p.history.length-1]))+'</p>';return dialog(T('My album','Mon album','أَلْبُومِي'),s,'wide')
  }
  if(over==='house'){
  var things=['leaf','star','shell','crystal','berry','snowflake'];
- s='<div class="room">'+pet(p.pet)+p.decor.slice(-6).map(function(it,i){return '<div class="trinket t'+i+'">'+item(it)+'</div>'}).join('')+'</div>';
+ s='<div class="room">'+avatar(p)+p.decor.slice(-6).map(function(it,i){return '<div class="trinket t'+i+'">'+item(it)+'</div>'}).join('')+'</div>';
  if(p.house<Math.floor(p.n/3)){
  s+='<div class="gifts">'+things.slice(p.house%2*3,p.house%2*3+3).map(function(a,i){return btn(i+1,k(i+1)+item(a),function(){p.decor.push(a);p.house++;save();render()},'row')}).join('')+'</div>';
  }else s+='<p>'+txt(T('A new decoration every three games.','Une décoration tous les trois jeux.','زِينَةٌ جَدِيدَةٌ بَعْدَ كُلِّ ثَلَاثِ أَلْعَابٍ.'))+'</p>';
@@ -486,7 +610,8 @@ function render(){
  stop();var token=tick;
  document.documentElement.lang=lang;hot={};actions=[];
  var html;
- if(view==='title')html=title();
+ if(view==='journey')html=walkScene();
+ else if(view==='title')html=title();
  else if(view==='profiles')html=profileScreen();
  else if(view==='age')html=ages();
  else if(view==='eggs')html=eggs();
@@ -497,8 +622,15 @@ function render(){
  if(over){hot={};html='<div class="inactive" inert aria-hidden="true">'+html+'</div>'+overlay()}
  land.className=scene();ui.className=view;ui.innerHTML=html;
  if(volatile)ui.insertAdjacentHTML('beforeend','<span class="warning">'+txt(T('Saving unavailable','Sauvegarde indisponible','الْحِفْظُ غَيْرُ مُتَاحٍ'))+'</span>');
+ if(view==='journey'){runWalk();return}
+ if(view==='map'&&p.n<12)warm('walk');
  if(!over&&(view==='question'||view==='coop')){
  var q=puzzle(),done=view==='coop'?coopRight:p.solved;
+ if(view==='question'){
+   if(p.n>=3&&p.n<12)warm('walk');
+   if(p.n>=5)warm('adult');
+   if(p.n>=5&&tts.prepare&&!data.mute)tts.prepare(lang)
+ }
  if(done){ui.insertAdjacentHTML('beforeend','<div class="prize">'+[1,2,3,4,5,6].map(function(){return ico('star')}).join('')+'</div>')}
  replayIfOn(q,done)
  }else if(!over&&['profiles','age','eggs','map'].indexOf(view)>=0){
@@ -533,8 +665,9 @@ window.addEventListener('keydown',function(e){
 },true);
 // Some TV remotes send a pointer click for OK, without a keyboard event.
 ui.addEventListener('click',function(e){
- if(!e.target.closest('button')&&hot.OK&&!over&&['question','clue','grow','baby','tale','opening','recap','coop'].indexOf(view)!==-1)hot.OK()
+ if(!e.target.closest('button')&&hot.OK&&!over&&['journey','question','clue','grow','baby','tale','opening','recap','coop'].indexOf(view)!==-1)hot.OK()
 });
 window.addEventListener('pagehide',stop);
+window.addEventListener('pageshow',function(e){if(e.persisted&&view==='journey')travelled()});
 render()
 })();

@@ -1,5 +1,15 @@
 # Wonder Island
 
+## 1.5.0 · 31 December 2026
+
+[Walk the island](https://kelhaloui.github.io/wonder-island/?v=1.5.0) · [Hear the new prompts](https://kelhaloui.github.io/wonder-island/sound/?v=1.5.0#questions)
+
+- Follow your egg, a trail of tracks or your companion to a new scene after each challenge. The three-step routes visit nine different settings. New stops include a rope bridge, a waterfall garden, a golden doorway and a coral palace.
+- The companion arrives on challenge 3 and grows with play. Earn a star at 6, a new standing pose at 9, wings at 12, a crown at 18 and a rainbow trail at 27. The album shows progress towards the next change.
+- Press OK to skip a journey. On the map, OK follows your animal's suggestion. The number buttons still let you choose. Open the album with 7 and press OK to watch the last journey again.
+- Try ten new question prompts including mixed counting, shape patterns, neighbours, doubles, making ten and equal groups. Team puzzles vary on repeat visits. New questions and milestones have recorded English, French and Arabic speech.
+- Existing profiles keep their islands, maths progress and current question. Progress saves before each walk. The reduced motion preference shortens the transitions.
+
 ## 1.4.0 · 31 December 2026
 
 [Play](https://kelhaloui.github.io/wonder-island/?v=1.4.0) · [Hear the new questions](https://kelhaloui.github.io/wonder-island/sound/?v=1.4.0#questions)

@@ -35,7 +35,7 @@ footer{text-align:center;color:#45647b;font-size:14px;margin-top:15px}a{color:#0
 @media(max-width:650px){main{margin:12px auto}header{padding:20px}h1{font-size:33px}header img{top:auto;height:auto;width:29%;bottom:0}header p{font-size:14px}nav{gap:6px}nav button{flex-direction:column;gap:5px;text-align:center;font-size:15px;padding:10px 2px}nav img{height:39px;width:39px}nav small{font-size:12px;line-height:1.25;white-space:normal}section{padding:16px 12px}#tabs{width:100%;gap:0}#tabs button{flex:1;padding:7px 2px;font-size:13px}.tools{gap:6px}.tools button,.save{padding:9px 12px}#play{min-width:0;flex:1}.save{justify-content:center;font-size:14px}#now{font-size:19px}#now[lang=ar]{font-size:25px}}
 </style></head>
 <body><main>
-<header><a href="../?v=1.4.0">‹ WONDER ISLAND</a><h1>Island voices</h1>
+<header><a href="../?v=1.5.0">‹ WONDER ISLAND</a><h1>Island voices</h1>
 <p>Play a recording or save it as an MP3.</p><img id="pet" src="../art/dragon.png" alt=""></header>
 <nav id="langs" aria-label="Choose a voice"></nav>
 <section><div class="row"><h2 id="title">Listen to Hamed</h2><div id="tabs" aria-label="Choose a set"></div></div>
@@ -45,9 +45,9 @@ footer{text-align:center;color:#45647b;font-size:14px;margin-top:15px}a{color:#0
 <audio id="audio" controls preload="metadata" aria-label="Selected recording"></audio>
 <p id="state" role="status">Loading the recordings…</p>
 </section>
-<footer>AI voices generated with Edge TTS · 639 game recordings · <a href="../?v=1.4.0">Play Wonder Island</a></footer>
+<footer>AI voices generated with Edge TTS · 693 game recordings · <a href="../?v=1.5.0">Play Wonder Island</a></footer>
 </main>
-<script src="../questions.js?v=1.4.0"></script><script src="../coach.js?v=1.4.0"></script><script>
+<script src="../questions.js?v=1.5.0"></script><script src="../coach.js?v=1.5.0"></script><script>
 'use strict';
 const $=id=>document.getElementById(id), box=$('clips'), player=$('audio');
 const voices=[['ar','Arabic','Hamed','Saudi Arabia','dragon',2],['en','English','Sonia','UK','penguin',0],['fr','French','Denise','France','cat',1]];
@@ -74,7 +74,7 @@ function list(prev){
  if(entries.includes(prev))box.value=prev;loadClip(false)
 }
 function bytes(path){
- if(!cache.has(path))cache.set(path,fetch(path+'?v=1.4.0').then(r=>{if(!r.ok)throw Error();return r.arrayBuffer()}).catch(e=>{cache.delete(path);throw e}));
+ if(!cache.has(path))cache.set(path,fetch(path+'?v=1.5.0').then(r=>{if(!r.ok)throw Error();return r.arrayBuffer()}).catch(e=>{cache.delete(path);throw e}));
  return cache.get(path)
 }
 async function loadClip(listen){

@@ -41,7 +41,7 @@
       callbacks.forEach(function(f){f(data);});
     }
     try {
-      req.open('GET', 'sound/edge/'+file+'.mp3?v=1.4.0', true);
+      req.open('GET', 'sound/edge/'+file+'.mp3?v=1.5.0', true);
       req.responseType='arraybuffer';
       req.timeout=15000;
       req.onload=function(){finish((req.status===200||req.status===0)&&req.response?req.response:null);};
@@ -56,7 +56,25 @@
     }
     if (url) { root.URL.revokeObjectURL(url);url=null; }
   }
+  // Brief tactile footsteps and a sparkle at the end of the path.
+  var effects=[];
+  function steps(flying,quiet){
+    if(!ac||ac.state!=='running')return;
+    function hit(when,from,to,level,len){
+      var tone=ac.createOscillator(),gain=ac.createGain(),at=ac.currentTime+when;
+      tone.frequency.setValueAtTime(from,at);tone.frequency.exponentialRampToValueAtTime(to,at+len);
+      gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(level*(quiet ? .32:1),at+.009);
+      gain.gain.exponentialRampToValueAtTime(.0001,at+len);
+      tone.connect(gain);gain.connect(ac.destination);tone.start(at);tone.stop(at+len+.01);
+      tone.onended=function(){tone.disconnect();gain.disconnect()};effects.push(tone)
+    }
+    try{
+      for(var i=0;i<6;i++)hit(.14+i*.23,flying?370:171+i%2*44,flying?640:80,.039,flying ? .18:.092);
+      hit(1.56,600,1280,.043,.19);hit(1.69,950,1610,.035,.24)
+    }catch(_){}
+  }
   function stop(){
+    while(effects.length)try{effects.pop().stop()}catch(_){}
     cycle++;
     clearTimeout(timer);
     if(current) {
@@ -153,5 +171,5 @@
     }
     next();
   }
-  root.voice={say:say,stop:stop,arabicCaption:arabicCaption};
+  root.voice={prepare:function(lang){fetchPack(lang+'walk0',function(){})},steps:steps,say:say,stop:stop,arabicCaption:arabicCaption};
 }(window));
