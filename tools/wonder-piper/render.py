@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 from urllib.request import urlopen
+import time
 import numpy as np
 import onnxruntime as ort
 import lameenc
@@ -11,10 +12,19 @@ out = Path('rendered')
 out.mkdir(exist_ok=True)
 for row in samples:
     print('Testing', row['v'], flush=True)
-    with urlopen(row['model'], timeout=90) as f:
-        blob = f.read()
+    for attempt in range(3):
+        try:
+            with urlopen(row['model'] + '?download=true', timeout=90) as f:
+                blob = f.read()
+            break
+        except OSError:
+            if attempt == 2:
+                raise
+            time.sleep(4)
     assert 30000000 < len(blob) < 98000000
-    s = ort.InferenceSession(blob, providers=['CPUExecutionProvider'])
+    opts = ort.SessionOptions()
+    opts.intra_op_num_threads = 2
+    s = ort.InferenceSession(blob, opts, providers=['CPUExecutionProvider'])
     ids, scales = row['ids'], row['scales']
     scales[1] = 1.13
     feeds = dict(input=np.array([ids], dtype=np.int64),
