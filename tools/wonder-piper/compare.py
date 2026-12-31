@@ -130,24 +130,36 @@ def render(row):
 
     small = [str(n) for n in range(11)] + ['100']
     words = [row['track'][k].rstrip('.') for k in small]
-    words[0] = 'sˤˈifir'
-    for n, (start, end, length, noise) in enumerate([
-            ('', '!', 1.25, .36), (' ', '. ', 1.22, .42),
-            (', ', '.', 1.13, .44), ('', ' .', 1.38, .44),
-            ('', ', ', 1.18, .5), ('', '!', 1.13, .5)]):
+    for n, (start, end, fraction) in enumerate([
+            ('ʔalʕˈadadu, ', '.', .56), ('hˈajːa naʕˈudːu, ', '.', .63),
+            ('', ', ʔˈaħsanta!', .45), ('', ', wˈaːħid.', .5),
+            ('ʔˈaʕid, ', '.', .47), ('', '. wˈaːħid.', .51)], start=6):
         cache.clear()
-        scales[0:2] = [noise, length]
         series = []
         for i, word in enumerate(words):
-            if i == 2:
-                word = ['ʔˈiθnˈaːn','iθnˈaːn','ʔiθnˈaːn','iθnˈaːn','ʔiθnˈaːn','ʔiθnˈaːn'][n]
-            if i in (3,4,5,6,7,8,9,10,11) and n in (1,2,4):
+            if i == 0 and n%2 == 0:
+                word = 'sˤˈifru'
+            if i == 2 and n%2 == 0:
+                word = 'ʔiθnˈaːn'
+            if i in (3,4,5,6,7,8,9,10,11) and n in (7,10):
                 word += 'h'
+            if i == 11 and n in (8,9):
+                word = 'mˈiʔa'
             series.append(start + word + end)
         preview_pcm = []
         all_pcm = {}
         for key, ipa in zip(small, series):
-            clip = sentence(ipa)
+            full = sentence(ipa)
+            step = round(hz * .01)
+            bins = len(full) // step
+            energy = np.abs(full[:bins*step].reshape(-1, step).astype(float)).mean(1)
+            envelope = np.convolve(energy, np.ones(6)/6, mode='same')
+            score = np.log(envelope + 2) + 32 * (np.arange(bins)/bins - fraction)**2
+            cut = (round(bins*.25) + np.argmin(score[round(bins*.25):round(bins*.75)])) * step
+            clip = (full[cut:] if start else full[:cut]).copy()
+            fade = np.linspace(0, 1, round(.01 * hz))
+            clip[:len(fade)] = np.round(clip[:len(fade)] * fade)
+            clip[-len(fade):] = np.round(clip[-len(fade):] * fade[::-1])
             all_pcm[key] = clip
             preview_pcm += [silence(.33), clip]
         (OUT / f'reading-{n}.mp3').write_bytes(encode(np.concatenate(preview_pcm), hz))
