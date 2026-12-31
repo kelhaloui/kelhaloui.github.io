@@ -18,7 +18,7 @@ def inspect(raw):
     samples=array('h',pcm)
     blocks=[max(map(abs,samples[i:i+576])) for i in range(0,len(samples),576)]
     active=[i for i,v in enumerate(blocks) if v>=125]
-    if len(active)<5 or max(blocks)<640: raise ValueError('quiet recording')
+    if len(active)<3 or max(blocks)<370: raise ValueError('quiet recording')
     if len(raw)%144==0 and len(blocks)*144==len(raw):
         raw=raw[:(active[-1]+7)*144]
     if not 0.18<len(raw)/6000<26: raise ValueError('out of range duration '+str(len(raw)/6000))
@@ -34,7 +34,7 @@ async def render(key,line):
         try:
             data=bytearray()
             marks=[]
-            stream=edge_tts.Communicate(raw,'ar-SA-HamedNeural',rate='-17%' if ' ' not in raw else '-11%',pitch='+2Hz',boundary='WordBoundary',connect_timeout=14,receive_timeout=25)
+            stream=edge_tts.Communicate(raw,'ar-SA-HamedNeural',rate='-17%' if ' ' not in raw or key in ('0535','0549') else '-11%',pitch='+2Hz',boundary='WordBoundary',connect_timeout=14,receive_timeout=25)
             async for event in stream.stream():
                 if event['type']=='audio':data+=event['data']
                 else:marks.append(event)
@@ -44,7 +44,7 @@ async def render(key,line):
                 return False
             cutoff=marks[1]['offset']/1e7
             if not 0.2<cutoff<len(audio)/6000: return False
-            at=cutoff+.019
+            at=cutoff+.052
             af='atrim=end=%.6f,afade=t=out:st=%.6f:d=.023,apad=pad_dur=.146' % (at,at-.023)
             af=af.replace('=.','=0.')
             ret=subprocess.run([ff,'-hide_banner','-v','error','-f','mp3','-i','pipe:0','-af',af,'-c:a','libmp3lame','-b:a','48k','-write_xing','0','-id3v2_version','0','-f','mp3','pipe:1'],input=audio,stdout=subprocess.PIPE,check=True)
