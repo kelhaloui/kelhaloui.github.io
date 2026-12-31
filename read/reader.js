@@ -168,6 +168,7 @@ function study(){
  const title=review?tr('للمراجعة','Review'):t(levels[c.lv]);
  const letter=currentLetter(c);
  const sounds=c.lv===0;
+ const guide=opt.sound?btn('guide',icon('speak')+'<bdi>6</bdi>'+'<span>'+tr('التَّوْجِيهُ','Guide')+'</span>','link','aria-keyshortcuts="6" aria-label="'+tr('اسْتَمِعْ إِلَى شَرْحِ التَّمْرِينِ','Hear the exercise instructions in Arabic')+'"'):'';
  const label=sounds?'':nameFor(c);
  const book=(c.ex||groupWords(c))&&back&&opt.example&&opt.sound;
  const id=c.ex?c.ex[2]:c.pic;
@@ -178,7 +179,7 @@ function study(){
  '<div class="line'+(letter?' has-letter':'')+'">'+btn('pick','<span>'+title+'</span>','link')+letter+btn('browse','<bdi>'+num(n)+' '+tr('من','of')+' '+num(count)+'</bdi>'+icon('level'),'count link','title="'+tr('اختر بطاقة','Choose a card')+'"')+'</div>'+
  '<div class="meter"><div style="width:'+100*n/count+'%"></div></div>'+
  '<div class="front">'+(label?'<span class="tag">'+label+'</span>':'')+'<div class="printed" id="card" tabindex="0" role="button" data-act="card" aria-live="polite" dir="rtl" lang="ar">'+printed(c)+'</div></div>'+
- '<div class="marks">'+btn('star',icon('star')+(kid.stars[c.id]?tr('أتقنتها','Mastered'):tr('قرأتُها','I can read it')),'master',pressed(kid.stars[c.id]))+btn('review',icon('review')+(kid.review[c.id]?tr('للمراجعة','Saved for review'):tr('أراجعها','Practise again')),'again',pressed(kid.review[c.id]))+'</div></article>'+
+ '<div class="marks">'+btn('star',icon('star')+(kid.stars[c.id]?tr('أتقنتها','Mastered'):tr('قرأتُها','I can read it')),'master',pressed(kid.stars[c.id]))+guide+btn('review',icon('review')+(kid.review[c.id]?tr('للمراجعة','Saved for review'):tr('أراجعها','Practise again')),'again',pressed(kid.review[c.id]))+'</div></article>'+
  (fullCard?'':btn('hint',clue(c),'hint'+(back?' open':'')+(coloured?' with-picture':''),'style="--tint:'+(coloured?coloured.theme:'#e5f0e4')+'" aria-label="'+(book?(groupWords(c)?tr('استمع إلى الكلمات','Hear the words'):tr('استمع إلى الكلمة','Hear the word')):back?tr('إخفاء','Hide'):tr('اقلب البطاقة','Flip card'))+'"'))+'</section>'+
  '<div class="actions">'+btns.map(([key,name],i)=>((sounds&&i===2)||(i===3&&!opt.sound))?'':btn(key,'<span class="remote">'+(i+1)+'</span>'+icon(key)+name,'action','data-number="'+(i+1)+'"')).join('')+'</div>';
  kid.seen[c.id]=1;
@@ -251,7 +252,7 @@ function options(){
  heading('الاستماع','Audio')+
  toggle('sound','تفعيل الصوت','Enable audio')+
  (opt.sound?toggle('auto','تشغيل تلقائي','Play each new card')+toggle('slow','قراءة بطيئة','Read slowly')+btn('test',icon('speak')+tr('تجربة الصوت','Test voice')):'')+
- '<p>'+tr('في المستويات من 1 إلى 4، اضغط الزر الأزرق أو 4 لسماع البطاقة، و5 لسماع اسم الحرف. أصوات الحروف مسجّلة بصوت آلي. تعتمد كلمات الأمثلة والدروس التالية على الصوت العربي في الجهاز.','Press blue or 4 to listen and 5 for the letter name. Levels 1–4 include synthetic recordings of the letter sounds. Example words and later lessons use an Arabic voice on the device.')+'</p>'+
+ '<p>'+tr('اِضْغَطِ الزِّرَّ الْأَزْرَقَ أَوْ 4 لِلِاسْتِمَاعِ، وَ5 لِسَمَاعِ اسْمِ الْحَرْفِ، وَ6 لِسَمَاعِ التَّوْجِيهِ. اِقْلِبِ الْبِطَاقَةَ ثُمَّ اضْغَطْ 4 لِسَمَاعِ الْمِثَالِ. التَّسْجِيلَاتُ بِصَوْتٍ آلِيٍّ. تَعَلَّمِ التِّلَاوَةَ مَعَ مُعَلِّمٍ.','Press blue or 4 to listen, 5 for the letter name or 6 for guidance in Arabic. Flip a card and press 4 to hear its example. All 13 levels have recorded synthetic speech. Learn recitation with a teacher.')+'</p>'+
  '<p>'+tr('تُحفَظ الخيارات والنجوم لكل قارئ في هذا المتصفح.','Each reader’s choices and stars are saved in this browser.')+'</p></article></div>');
 }
 function profiles(){
@@ -289,12 +290,20 @@ function go(view,focus,autoplay){
 }
 // Keep a single media element unlocked by the remote. Drop pending clips on
 // navigation so the previous letter never continues into the next exercise.
-let player=null,delay=0;
+let player=null,delay=0,watch=0,context,source,objectURL;
+let pending;
+function silence(){
+ clearTimeout(watch);
+ if(pending){pending.abort();pending=null;}
+ if(source){source.onended=null;try{source.stop();}catch(e){}try{source.disconnect();}catch(e){}source=null;}
+ if(player){player.onplaying=player.onended=player.onerror=null;player.pause();}
+ if(objectURL){URL.revokeObjectURL(objectURL);objectURL=null;}
+}
 function stop(){
  voiceSequence++;
  clearTimeout(delay);
- if(player){player.onended=player.onerror=null;player.pause();}
- if(window.speechSynthesis)window.speechSynthesis.cancel();
+ silence();
+ try{if(window.speechSynthesis)window.speechSynthesis.cancel();}catch(e){}
 }
 function hearName(){
  const l=baseLetter(deck[kid.at]);
@@ -305,47 +314,144 @@ function speak(words){
  stop();
  const token=voiceSequence,c=deck[kid.at];
  const text=words||(c.short&&opt.long==='both'?c.short+'، '+c.say:c.say);
- const clips=window.ReadClips||{},queue=text.split('، ');
+ // Several rule explanations contain commas. Prefer full recordings.
+ const clips=window.ReadClips||{},edge=window.ReadEdge||{};
+ const queue=clips[text]||edge[text]?[text]:text.split('، ');
  function noVoice(){
    if(token!==voiceSequence)return;
    const l=baseLetter(c);
    floatNotice(l?tr('تعذّر تشغيل هذا النص. اضغط 5 لسماع اسم الحرف.','This reading is unavailable. Press 5 for the letter name.'):
-     tr('تعذّر تشغيل الصوت. تحقّق من وجود صوت عربي على الجهاز.','Audio unavailable. Check for an Arabic voice on this device.'));
+     tr('تَعَذَّرَ تَشْغِيلُ الصَّوْتِ. تَحَقَّقْ مِنَ الِاتِّصَالِ وَحَاوِلْ مَرَّةً أُخْرَى.','Couldn’t play the recording. Check the connection and try again.'));
  }
- function device(){
+ function device(remaining){
    if(token!==voiceSequence)return;
    const engine=window.speechSynthesis;
    if(!engine||!window.SpeechSynthesisUtterance)return noVoice();
    try{
      const voices=engine.getVoices(),voice=voices.find(v=>/^ar[-_]SA/i.test(v.lang))||voices.find(v=>/^ar\b/i.test(v.lang));
      if(voices.length&&!voice)return noVoice();
-     const phrase=new SpeechSynthesisUtterance(text);
+     const phrase=new SpeechSynthesisUtterance(remaining);
      phrase.lang=voice?voice.lang:'ar-SA';if(voice)phrase.voice=voice;phrase.rate=opt.slow ? .62 : .9;
      phrase.onerror=noVoice;
      engine.speak(phrase);
    }catch(e){noVoice();}
  }
- if(!window.Audio||!queue.every(word=>clips[word]))return device();
- let failed=false;
- function fallback(){
-   if(failed||token!==voiceSequence)return;
-   failed=true;
-   if(player){player.onended=player.onerror=null;player.pause();}
-   device();
- }
+ let resumed;
+ try{
+   const AC=window.AudioContext||window.webkitAudioContext;
+   if(AC&&(!context||context.state==='closed'))context=new AC();
+   // Request playback while the key press is still active. Some TVs need
+   // time to wake the audio output, even when the MP3 is already cached.
+   if(context&&(context.state==='suspended'||context.state==='interrupted'))
+     resumed=Promise.resolve(context.resume()).catch(()=>{});
+ }catch(e){}
  function play(i){
-   if(token!==voiceSequence||failed)return;
-   try{
-     if(!player)player=new Audio();
-     player.onerror=fallback;
-     player.onended=()=>{
-       if(token===voiceSequence&&i+1<queue.length)delay=setTimeout(()=>play(i+1),250);
-     };
-     player.src='data:audio/mpeg;base64,'+clips[queue[i]];
-     try{player.playbackRate=opt.slow ? .77 : 1;}catch(e){}
-     const result=player.play();
-     if(result&&result.catch)result.catch(fallback);
-   }catch(e){fallback();}
+   if(token!==voiceSequence)return;
+   const word=queue[i],embedded=clips[word];
+   const file=edge[word]?'audio/edge/'+edge[word]+'.mp3?v='+READ_VERSION:'';
+   if(!file&&!embedded)return device(queue.slice(i).join('، '));
+   // Keep the native player as the usual path. Decode the same MP3 bytes
+   // if the TV rejects data URLs or never reports a media error.
+   const routes=['media','buffer','blob'];
+   let bytes;
+   function readBytes(){
+     if(bytes)return Promise.resolve(bytes);
+     if(embedded){
+       const raw=atob(embedded);
+       const data=new Uint8Array(raw.length);
+       for(let j=0;j<raw.length;j++)data[j]=raw.charCodeAt(j);
+       return Promise.resolve(data.buffer);
+     }
+     if(window.AbortController)pending=new AbortController();
+     return fetch(file,pending?{signal:pending.signal}:{}).then(r=>{
+       if(!r.ok)throw Error('Reading unavailable');
+       return r.arrayBuffer();
+     });
+   }
+   let attempt=0;
+   function active(n){return n===attempt&&token===voiceSequence;}
+   function done(n){
+     if(!active(n))return;
+     attempt++;
+     silence();
+     if(i+1<queue.length)delay=setTimeout(()=>play(i+1),250);
+   }
+   function tryNext(){
+     if(token!==voiceSequence)return;
+     silence();
+     const n=++attempt,route=routes[n-1];
+     function fail(){if(active(n))tryNext();}
+     function started(){
+       if(!active(n))return;
+       clearTimeout(watch);
+     }
+     function media(url){
+       if(!active(n))return;
+       if(!player){
+         player=window.Audio?new Audio():document.createElement('audio');
+         player.setAttribute('playsinline','');
+         document.body.appendChild(player);
+       }
+       player.onerror=fail;
+       player.onplaying=()=>{
+         started();
+         // Keep checking through longer readings, including stalls after
+         // the first frame. Never replay a clip whose ended event was lost.
+         let last=player.currentTime;
+         function progress(){
+           if(!active(n))return;
+           if(player.ended)return done(n);
+           if(player.currentTime<=last+.01)return fail();
+           last=player.currentTime;
+           watch=setTimeout(progress,1600);
+         }
+         if(active(n))watch=setTimeout(progress,1600);
+       };
+       player.onended=()=>done(n);
+       player.src=url;
+       player.muted=false;
+       try{player.playbackRate=opt.slow ? .77 : 1;}catch(e){}
+       const result=player.play();
+       if(result&&result.catch)result.catch(fail);
+     }
+     try{
+       if(!route)return device(queue.slice(i).join('، '));
+       watch=setTimeout(fail,route==='media'?(file?3200:1600):4200);
+       if(route==='media')return media(file||'data:audio/mpeg;base64,'+embedded);
+       if(route==='buffer'&&(!context||context.state==='closed'))return fail();
+       if(route==='blob'&&(!window.Blob||!window.URL||!URL.createObjectURL||!URL.revokeObjectURL))return fail();
+       const data=readBytes();
+       const ready=route==='buffer'&&resumed?Promise.all([data,resumed]).then(pair=>pair[0]):data;
+       ready.then(raw=>{
+         if(!active(n))return;
+         pending=null;
+         bytes=raw;
+         if(route==='blob'){
+           objectURL=URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'}));
+           return media(objectURL);
+         }
+         if(context.state==='suspended'||context.state==='interrupted')return fail();
+         context.decodeAudioData(bytes.slice(0),buffer=>{
+           if(!active(n))return;
+           try{
+             source=context.createBufferSource();
+             source.buffer=buffer;
+             source.playbackRate.value=opt.slow ? .77 : 1;
+             source.connect(context.destination);
+             source.onended=()=>done(n);
+             const start=context.currentTime, duration=buffer.duration/source.playbackRate.value;
+             source.start(0);started();
+             watch=setTimeout(()=>{
+               if(!active(n))return;
+               if(context.currentTime-start+.05<duration)fail();
+               else done(n);
+             },duration*1000+1600);
+           }catch(e){fail();}
+         },fail);
+       }).catch(fail);
+     }catch(e){fail();}
+   }
+   tryNext();
  }
  play(0);
 }
@@ -373,7 +479,7 @@ function close(){
 }
 function click(action){
  const [k,a,b]=action.split('-'),c=deck[kid.at];
- if(k==='lang'){const draftName=$('name')&&$('name').value;saved.lang=tr('en','ar');save();draw('lang');if($('name'))$('name').value=draftName;return;}
+ if(k==='lang'){stop();const draftName=$('name')&&$('name').value;saved.lang=tr('en','ar');save();draw('lang');if($('name'))$('name').value=draftName;return;}
  if(k==='close')return close();
  if(k==='browse'){sheetIndex=Math.floor(kid.at/12);return go('browse','jump-'+kid.at);}
  if(k==='later'||k==='earlier'){sheetIndex+=k==='later'?1:-1;return go('browse','jump-'+sheetIndex*12);}
@@ -408,6 +514,7 @@ function click(action){
    if(a==='forms'){leaveReview();const old=deck[kid.at];kid.cfg.allForms=b==='together';kid.cfg.pos=[];kid.order=[];loadKid();
    kid.at=Math.max(0,deck.findIndex(x=>x.id===old.id||(x.lv===old.lv&&x.l===old.l&&x.v===old.v&&x.lead===old.lead)));}
  }
+ if(k==='guide')return speak(window.ReadGuides[c.lv]);
  if(k==='test')return speak('بَ، بِ، بُ');
  if(k==='letter')return hearName();
  if(k==='who'){leaveReview();saved.who=+a;kid=saved.kids[saved.who];loadKid();return go('study','card');}
@@ -424,7 +531,7 @@ function click(action){
  if(k==='prev'||k==='next')return move(k==='next'?1:-1);
  if(k==='card'){
    if(c.lv===0)return opt.sound?speak():move(1);
-   back=!back;stop();return draw('card');
+   return click('flip');
  }
  if(k==='speak')return speak(back&&opt.example?(groupWords(c)?c.forms.map(f=>f.ex[0]).join('، '):c.ex&&c.ex[0]):undefined);
  if((k==='flip'||k==='hint')&&c.lv===0)return;
@@ -432,12 +539,16 @@ function click(action){
  if(k==='hint'&&back&&c.ex&&opt.example&&opt.sound)return speak(c.ex[0]);
  if(k==='flip'||k==='hint'){back=!back;stop();}
  save();draw(k==='hint'||k==='flip'?'card':action);
+ if((k==='hint'||k==='flip')&&back&&opt.auto&&opt.sound&&opt.example&&(c.ex||groupWords(c)))click('speak');
 }
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-act]');if(el&&!el.disabled)click(el.dataset.act);
 });
 document.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey)return;
+ if(screen==='study'&&opt.sound&&e.target.tagName!=='INPUT'&&(e.key==='6'||e.keyCode===54||e.keyCode===102||e.code==='Digit6'||e.code==='Numpad6')){
+   e.preventDefault();if(!e.repeat)click('guide');return;
+ }
  if(screen==='study'&&e.target.tagName!=='INPUT'&&(e.key==='5'||e.keyCode===53||e.keyCode===101||e.code==='Digit5'||e.code==='Numpad5')){
    e.preventDefault();if(!e.repeat)hearName();return;
  }

@@ -76,7 +76,7 @@ const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
 const html=read('index.html'),sw=read('sw.js');
 assert.match(READ_VERSION,/^\d+\.\d+\.\d+$/);
 assert.ok(sw.includes('version.js?v='+READ_VERSION));
-assert.ok(html.includes("media-src 'self' data:"));
+assert.ok(html.includes("media-src 'self' data: blob:"));
 for(const bank of ['short','names','long']){
  const file='audio/'+bank+'.js';
  assert.ok(html.includes(file+'?v='+READ_VERSION)&&sw.includes("'"+file+"'"),file);
@@ -96,3 +96,24 @@ console.log('Read '+READ_VERSION+' • '+targets.size+' built-in readings verifi
 for(const file of ['index.html','reader.js','deck.js','examples.js','words.js','advanced.js','style.css','manifest.webmanifest']){
  assert.doesNotMatch(read(file),/[\u0660-\u0669\u06f0-\u06f9]/u,'Use digits 0–9 in '+file);
 }
+
+// Read each exact Arabic phrase before splitting combined examples.
+// Some pronunciation tips contain commas and must be kept intact.
+require('../audio/edge.js');
+assert.equal(ReadGuides.length,levels.length);
+assert.ok(html.includes('audio/edge.js?v='+READ_VERSION));
+assert.ok(sw.includes("'audio/edge.js'"));
+const required=new Set(ReadGuides);
+for(const c of cards){
+  required.add(c.say);
+  for(const item of [c,...(c.forms||[])])if(item.ex)required.add(item.ex[0]);
+}
+for(const word of required){
+  if(ReadClips[word])continue;
+  const id=ReadEdge[word];
+  assert.match(id,/^[a-z0-9-]+$/,word);
+  const file=fs.readFileSync(path.join(__dirname,'../audio/edge/'+id+'.mp3'));
+  assert.ok(file.length>850&&file[0]===255&&(file[1]&224)===224,word+' MPEG');
+}
+assert.equal(required.size,targets.size+Object.keys(ReadEdge).length);
+console.log('Arabic MP3 coverage',required.size,'including',ReadGuides.length,'exercise guides.');
