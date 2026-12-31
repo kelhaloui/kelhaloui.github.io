@@ -46,7 +46,7 @@ function sceneFor(k,si){
  var id=arr[0][0];for(var i=1;i<arr.length&&arr[i][1]<=si;i++)id=arr[i][0];
  return id
 }
-function imagePath(id){return 'art/'+id+'.jpg?v=1.3.0'}
+function imagePath(id){return 'art/'+id+'.jpg?v=1.4.0'}
 var sceneImage;
 function placeScene(){
  var slot=$('picture');if(!slot||!document.createElement)return;
@@ -205,7 +205,7 @@ function prepareChapter(k){
 function verseClass(i){return holy[i]?' ayah':''}
 // Pages use whole source sentences. Optional cuts are reviewed word offsets,
 // never a character count. Word offsets stay stable across modes and sizes.
-function plain(t){return t.replace(/[\u064b-\u065f\u0670\u06d6-\u06ed]/g,'')}
+function plain(t){return t.replace(/[\u064b-\u065f\u0670\u06d6-\u06ed\u08f0-\u08f2]/g,'')}
 function linked(t){
  return /^(?:[وف]?(?:لا|لم|لن|في|من|عن|إلى|على|أن|إن|ما|قد|هل|يا|ثم|إذا|لما|إلا|ليس|ليست|هو|هي|كان|كانت|غير|كل|هذا|هذه|أي|بين|بعد|قبل|عند|إذ|حتى|لو|أو|الذي|التي|الذين|ابن|بن)|و|ف)$/.test(plain(t))
 }
@@ -239,7 +239,7 @@ function pageMetrics(w,h){
  if(ctx)ctx.font='600 '+size+'px Naskh,serif';
  var gap=ctx?ctx.measureText(' ').width:.25*size;
  var widths=flat.map(function(t,i){
-  if(ctx&&(!i||!!holy[i]!==!!holy[i-1]))ctx.font=holy[i]?'400 '+size+'px Mushaf,serif':'600 '+size+'px Naskh,serif';
+  if(ctx&&(!i||!!holy[i]!==!!holy[i-1]))ctx.font=holy[i]?'400 '+size+'px Mushaf,Naskh,serif':'600 '+size+'px Naskh,serif';
   return (ctx?ctx.measureText(t).width:plain(t).length*size*.5)+size*.08
  });
  return {width:Math.max(120,width-pad-12),lines:Math.max(2,Math.min(4,Math.floor(room/(size*leading)))),gap:gap,widths:widths}
@@ -348,7 +348,7 @@ function drawReader(){
  u.pos[n]=cursor;save();
  var body;
  if(isolated){
- var glyphs=flat[cursor].replace(/[\u064b-\u065f\u0670\u06d6-\u06ed]/g,'').length;
+ var glyphs=flat[cursor].replace(/[\u064b-\u065f\u0670\u06d6-\u06ed\u08f0-\u08f2]/g,'').length;
  var fontsize=Math.floor(Math.min(size*1.8,paperWidth(window.innerWidth,window.innerHeight)*.93/Math.max(3,glyphs*.63)));
  body='<p class="solo" aria-live="polite" aria-atomic="true" style="font-size:'+fontsize+'px">'+btn('advance',esc(flat[cursor]),'singleWord'+verseClass(cursor),flat[cursor])+'</p>';
  }else{
@@ -497,7 +497,7 @@ function editor(existing){
 }
 function select(i){data.current=i;u=data.profiles[i];save();closeAll();go('home')}
 function about(){
- modal('about','عَنِ الْكِتَابِ','<div class="gloss"><div><strong>تَهْذِيبُ قَصَصِ النَّبِيِّينَ</strong><p>الشَّيْخُ أَبُو الْحَسَنِ عَلِيٌّ الْحَسَنِيُّ النَّدْوِيُّ رَحِمَهُ اللَّهُ</p><p>تَهْذِيبُ أَحْمَدَ صَالِحٍ وَمُحَمَّدِ أَيُّوبَ</p><p class="muted">الإِصْدَارُ <bdi dir="ltr">1.3.0</bdi></p></div></div><p>نُقِلَتِ الْقِصَصُ مِنَ النُّسْخَةِ الْمُصَوَّرَةِ، وَقَدْ تَخْتَلِفُ بَعْضُ الْحَرَكَاتِ وَعَلَامَاتِ الْوَقْفِ. أُضِيفَتِ الْأَسْئِلَةُ وَشُرُوحُ الْكَلِمَاتِ وَالرُّسُومُ التَّوْضِيحِيَّةُ لِلصِّغَارِ.</p><p class="muted line">الآيَاتُ بَيْنَ الْقَوْسَيْنِ ﴿ ﴾ بِالرَّسْمِ الْعُثْمَانِيِّ بِرِوَايَةِ حَفْصٍ عَنْ عَاصِمٍ، بِخَطِّ أَمِيرِي قُرْآن. <a href="https://quran.ai/" rel="noreferrer" target="_blank">مَصْدَرُ النَّصِّ الْقُرْآنِيِّ</a></p>'+btn('close','حَسَنًا','primary wide line'))
+ modal('about','عَنِ الْكِتَابِ','<div class="gloss"><div><strong>تَهْذِيبُ قَصَصِ النَّبِيِّينَ</strong><p>الشَّيْخُ أَبُو الْحَسَنِ عَلِيٌّ الْحَسَنِيُّ النَّدْوِيُّ رَحِمَهُ اللَّهُ</p><p>تَهْذِيبُ أَحْمَدَ صَالِحٍ وَمُحَمَّدِ أَيُّوبَ</p><p class="muted">الإِصْدَارُ <bdi dir="ltr">1.4.0</bdi></p></div></div><p>نُقِلَتِ الْقِصَصُ مِنَ النُّسْخَةِ الْمُصَوَّرَةِ، وَقَدْ تَخْتَلِفُ بَعْضُ الْحَرَكَاتِ وَعَلَامَاتِ الْوَقْفِ. أُضِيفَتِ الْأَسْئِلَةُ وَشُرُوحُ الْكَلِمَاتِ وَالرُّسُومُ التَّوْضِيحِيَّةُ لِلصِّغَارِ.</p><p class="muted line">الآيَاتُ بَيْنَ الْقَوْسَيْنِ ﴿ ﴾ بِالرَّسْمِ الْعُثْمَانِيِّ بِرِوَايَةِ حَفْصٍ عَنْ عَاصِمٍ، بِخَطِّ مُصْحَفِ الْمَدِينَةِ النَّبَوِيَّةِ. <a href="https://qurancomplex.gov.sa/quran-developer-platform" rel="noreferrer" target="_blank">مَصْدَرُ النَّصِّ الْقُرْآنِيِّ</a></p>'+btn('close','حَسَنًا','primary wide line'))
 }
 var job=0;
 function printView(){
