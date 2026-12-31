@@ -54,55 +54,17 @@ async def speak(lg,kind,key,text):
 def save(name,blob):
     (work/name).write_bytes(blob)
 
-async def language(lg):
-    idx=['en','fr','ar'].index(lg)
-    lines=[('number',str(i),v) for i,v in enumerate(src['numbers'][lg])]
-    lines.extend(('maths',k,v[idx]) for k,v in src['maths'].items())
-    lines.extend(('story','t'+str(i),v[idx]) for i,v in enumerate(src['stories']))
-    lines.extend(('coach',k,v[idx]) for k,v in src['feedback'].items())
-    assert len(lines)==188
-    meta,coach={},{}
-    buf,feedback=bytearray(),bytearray()
-    pieces={}
-    file=0
-    for n,(kind,key,text) in enumerate(lines):
-        await asyncio.sleep(.18)
-        clip=await speak(lg,kind,key,text)
-        if kind=='coach':
-            coach[key]=[len(feedback),len(clip)]
-            feedback.extend(clip)
-        else:
-            if len(buf)+len(clip)>410000:
-                save(lg+str(file)+'.mp3',buf); file+=1;buf.clear()
-            meta[key]=[file,len(buf),len(clip)]
-            buf.extend(clip)
-            if kind=='number' and int(key)<=5: pieces[key]=clip
-        if (n+1)%25==0:print(lg,n+1,'of 188')
-    save(lg+str(file)+'.mp3',buf)
-    save(lg+'coach.mp3',feedback)
-    save(lg+'-3.mp3',pieces['3'])
-    save(lg+'-count.mp3',b''.join(pieces[str(i)] for i in range(1,6)))
-    chunks=[]
-    for sentence in src['stars'][lg].split('|'):
-        chunks.append(await speak(lg,'story','stars',sentence))
-    save(lg+'-stars.mp3',b''.join(chunks))
-    assert len(meta)==169 and len(coach)==19
-    print(lg,'complete',len(meta),len(coach),'longest',max(v[-1] for v in meta.values())/6000)
-    return meta,coach
-
+async def phrase(lg,tests):
+    for key,choices in tests.items():
+        for i,word in enumerate(choices):
+            raw=await speak(lg,'number' if key.isdigit() else 'maths',key+'-'+str(i),word)
+            (folder/(lg+'-'+key+'-'+str(i)+'.mp3')).write_bytes(raw)
+            await asyncio.sleep(.2)
 async def main():
-    results=await asyncio.gather(*(language(lg) for lg in voices),return_exceptions=True)
-    for lg,result in zip(voices,results):
-        if isinstance(result,Exception): print(lg,str(result)[:100])
-    assert all(isinstance(x,tuple) for x in results)
+    await asyncio.gather(*(phrase(lg,t) for lg,t in trials.items()))
     import shutil
     shutil.rmtree(work.parent/'partial')
-    for i,name in enumerate(['index','coach']):
-        (work/(name+'.json')).write_text(json.dumps({lg:m[i] for lg,m in zip(voices,results)},separators=(',',':')))
-    audit={}
-    for f in work.glob('*.mp3'):
-        raw=f.read_bytes()
-        audit[f.name]={'bytes':len(raw),'sha':hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()}
-    (work.parent/'edge-manifest.json').write_text(json.dumps(audit))
-    print('Validated 564 game clips and 9 previews.')
+folder=work.parent/'audition'
+folder.mkdir(exist_ok=True)
+trials={"ar":{"32":["اِثْنَانِ وَثَلَاثُونْ.","اِثْنَانِ وَثَلَاثُون","اِثْنَانِ وَثَلَاثُوْنْ."],"41":["وَاحِدٌ وَأَرْبَعُونْ.","وَاحِدٌ وَأَرْبَعُون","وَاحِدٌ وَأَرْبَعُوْنْ."],"51":["وَاحِدٌ وَخَمْسُونْ.","وَاحِدٌ وَخَمْسُون","وَاحِدٌ وَخَمْسُوْنْ."],"100":["مِئَةْ.","مِئَة","مِائَة.","مِئَهْ","مِئَةٌ.","مِاْئَةْ."],"times":["فِي.","فِي","ضَرْبَ","مَضْرُوبٌ فِي.","مَضْرُوبٌ بِـ","ضَرْبْ."],"divided":["مَقْسُومٌ عَلَى.","قِسْمَةُ","مَقْسُومْ عَلَى","مَقْسُومٌ عَلاَ."],"plus":["زَائِدْ.","زَائِد","زَائِدٌ.","زَائِدْ"]},"fr":{"plus":["plus.","plusse !","plusse","pluss","plus !","plusse.","PLUSS.","plusse ?","pluse."]}}
 asyncio.run(main())
