@@ -1,0 +1,16 @@
+{
+  "files": {
+    "read/CHANGELOG.md": "a145da0923ceea109803548263a0840c7ea55d0b",
+    "read/README.md": "da2b0d1988008a4c169d3ec26af5f06c30a5d83c",
+    "read/audio/edge.js": "940d6835e913c78c160b0797458fe415a2fe35d4",
+    "read/index.html": "041a8a99fd7dcabef489e6c67a112463993b87e5",
+    "read/reader.js": "f3147532e66937515eb6738e166034801d9a6b4c",
+    "read/style.css": "218b035947395be288ec6f2398209837fc5b6ab4",
+    "read/sw.js": "39f2cc339b8a492ecd82fe2c78a96b21fd06a8d0",
+    "read/tools/verify.cjs": "1dd5ab42f585beeb89562d6256ebf20aee7abc8a",
+    "read/version.js": "4c505fabb608045af384db66a6959e7d55a9110a"
+  },
+  "trees": {
+    "read/audio/edge": "99d70d00bcf74dd4e2c2e5534bf055943c064280"
+  }
+}
