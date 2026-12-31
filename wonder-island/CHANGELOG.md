@@ -1,5 +1,26 @@
 # Wonder Island
 
+## 1.2.0 · 31 December 2026
+
+[Play Wonder Island](https://kelhaloui.github.io/wonder-island/?v=1.2.0) · [Play or download the new feedback clips](https://kelhaloui.github.io/wonder-island/sound/?v=1.2.0#feedback)
+
+### Try first, then work it out
+
+- Arithmetic starts with the question and equation. The answer stays hidden on Replay. Counting, sorting, comparing and pattern puzzles still show the objects children need to see.
+- In solo play, use the colours or number keys to answer. A first miss or OK gives a visual hint. Another miss or OK shows a worked example with spoken steps. Choose **My turn!** to hide the example and try again. When typing numbers, OK requests help only when the entry is empty.
+- In Together mode, press **5** for an optional hint and **OK** to reveal the solution. Use **4** or blue to replay, or blue alone during number entry.
+- Addition counts on from the first number. Subtraction counts back. Missing-number examples count the change. Children can also see tens and ones, equal groups, multiplication, halves and quarters.
+- Each island can revisit a supported solo fact after two intervening questions at the same level. On a return visit, the choices move and the picture is hidden again. The parent view records supported answers separately from first-try successes.
+- Added 57 Piper recordings for encouragement and strategy cues in British English, French and Arabic. Success lines have a brighter delivery and hints keep a calmer pace. The original 507 recordings and saved islands are preserved.
+
+### Teaching approach
+
+The hints draw on [early maths guidance from the Education Endowment Foundation](https://educationendowmentfoundation.org.uk/early-years/evidence-store/early-mathematics/developing-mathematical-problem-solving) and [Teaching Math to Young Children](https://ies.ed.gov/ncee/rel/math-young-children/intro). The feedback reflects [a study with children aged 5 to 7](https://epub.ub.uni-muenchen.de/110376/). A [2025 review of maths practice](https://www.aidanhorner.org/papers/Murrayetal_EdPsychReview_2025.pdf) supports spacing practice. The timing of hints and return visits is a game design choice.
+
+### Checks
+
+Checked all 564 audio clips for decoding and signal, the feedback player, step timing, replay, muted play, profile saves, TV keys, typed answers, all seven arithmetic models in three languages and the counting and rescue stories in Chromium. The maths checks covered 134,418 generated examples. Physical VIDAA testing is still outstanding.
+
 ## 1.1.1 · 31 December 2026
 
 - Added Arabic vowel marks throughout the game and [recordings page](https://kelhaloui.github.io/wonder-island/sound/?v=1.1.1). The number list now shows each Arabic word alongside the digit from 0 to 100.

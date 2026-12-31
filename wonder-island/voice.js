@@ -86,6 +86,10 @@
         for(var j=0;j<lines.length;j++)if(lines[j][pos[lang]]===written){k='t'+j;break;}
       }else if(names[k])written=names[k][pos[lang]];
       var loc=index[lang][k];
+      if(k.charAt(0)==='@'&&root.Coach){
+        var cue=k.slice(1),span=root.Coach.offsets[lang][cue];
+        if(span){loc=['coach',span[0],span[1]];written=root.Coach.words[cue][pos[lang]];}
+      }
       function start() {
         if(run===cycle&&!started){started=true;if(onToken)onToken(t,i);}
       }

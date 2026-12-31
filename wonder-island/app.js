@@ -54,7 +54,7 @@ function sound(){return btn('9',ico(data.mute?'off':'sound'),mute,'pill round',T
 function full(){return btn('4',ico('full'),function(){try{var elem=document.documentElement;var pr=document.fullscreenElement?document.exitFullscreen():elem.requestFullscreen?elem.requestFullscreen():elem.webkitRequestFullscreen();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}},'pill round',T('Full screen · 4','Plein écran · 4','مِلْءُ الشَّاشَةِ · 4'))}
 function mute(){data.mute=!data.mute;save();render()}
 function speak(a,on,done){if(!data.mute)tts.say(lang,a,on,done);else if(done)done()}
-function stop(){tick++;tts.stop();$('toast').className=''}
+function stop(){tick++;clearTimeout(guideTimer);tts.stop();$('toast').className=''}
 function pop(n){over=n;render()}
 function nav(n){view=n;over='';digit='';hint=false;render()}
 function play(page){p.page=page;save();nav(page)}
@@ -76,7 +76,7 @@ function title(){
  '<div class="cast">'+pet(3,'smallbird')+pet(0,'hero')+pet(4,'kitten')+'</div>'+
  '<div class="shines">'+ico('star')+ico('star')+ico('star')+'</div>'+
  footer(btn('0 back',ico('apps')+txt(T('My apps','Mes applis','تَطْبِيقَاتِي'))+k(0),function(){location.href='../'},'glass')+'<div class="spacer"></div>'+btn('8',ico('chart')+txt(T('Parents','Parents','لِلْأَهْلِ'))+k(8),function(){pop('parents')},'glass'))+
- '<div class="version">v1.1.1</div>'
+ '<div class="version">v1.2.0</div>'
 }
 function frame(heading,middle,bottom){return '<section class="center"><h2>'+txt(heading)+'</h2>'+middle+(bottom||'')+'</section>'}
 function cards(title,fn,coop){
@@ -152,22 +152,132 @@ function scene(){
 }
 function puzzle(){
  if(view==='coop'){var pair=Maths.make(coopStep?5:1,coopStep?0:2,coopStep?'rescue':'garden',lang,p.seed);pair.icon='berry';if(coopStep){pair.prompt=T('Three berries and two more. How many in all?','Trois baies et deux de plus. Combien en tout ?','ثَلَاثُ حَبَّاتِ تُوتٍ وَحَبَّتَانِ إِضَافِيَّتَانِ. كَمِ الْمَجْمُوعُ؟');pair.tokens=[3,'plus',2,'equals']}else{pair.tokens=['count']}return pair}
- var q=Maths.make(p.level,p.n<3?p.n:p.round,p.n>=3&&p.n<6?'garden':p.place,lang,p.seed+p.n*3571);if(p.n>=3&&p.n<6&&q.kind==='count')q.icon='berry';return q
+ var q=Maths.make(p.level,p.n<3?p.n:p.round,p.n>=3&&p.n<6?'garden':p.place,lang,p.seed+p.n*3571);if(p.n>=3&&p.n<6&&q.kind==='count')q.icon='berry';return later(q)
 }
+// Keep one short queue per child. Revisit with different choices after
+// two intervening tasks, without replacing any of the opening scenes.
+var team={tried:0},guideTimer=0;
+function learner(){return view==='coop'?team:p}
+function isReview(){
+ return p.n>=3&&p.reviews&&p.reviews.length&&p.reviews[0].due<=p.n&&p.reviews[0].level===p.level
+}
+function saveReview(q,manual){
+ var queue=p.reviews||(p.reviews=[]),review=!!q.review;
+ if(review)queue.shift();
+ if(!manual&&Coach.operation(q)&&(p.tried||p.help||p.modelled)&&queue.length<3){
+   var sample=review?q.origin:{level:p.level,turn:p.n<3?p.n:p.round,place:p.n<3?'rescue':p.n<6?'garden':p.place,seed:p.seed+p.n*3571};
+   if(!queue.some(function(r){return r.fact===q.display}))queue.push({due:p.n+3,level:p.level,origin:sample,fact:q.display})
+ }
+}
+function later(q){
+ if(!isReview())return q;
+ var o=p.reviews[0].origin,again=Maths.make(o.level,o.turn,o.place,lang,o.seed);
+ again.review=true;again.origin=o;
+ if(o.place!=='rescue')again.icon=q.icon;
+ again.choices.push(again.choices.shift());return again
+}
+function showHelp(){
+ var s=learner(),q=puzzle();
+ if(!Coach.operation(q)||s.solved||view==='coop'&&coopRight)return;
+ if(!p.solo&&view!=='coop'&&s.help===1){guess(q.answer);return}
+ s.help=Math.min(2,(s.help||0)+1);
+ if(s===p){p.typed=digit='';save()}
+ render()
+}
+function myTurn(){
+ var s=learner();
+ s.help=0;s.modelled=true;
+ if(s===p){digit=p.typed='';save()}
+ render()
+}
+function promptFor(q){
+ return Coach.text(Coach.strategy(q),lang,q)
+}
+function words(k){return Coach.words[k][lang==='en'?0:lang==='fr'?1:2]}
+function successKey(q){
+ var s=learner();
+ return Coach.cheer(q,{tried:s.tried,manual:s.manual===undefined?view!=='coop'&&!p.solo:s.manual,given:!!s.modelled||s.help===2})
+}
+function problem(q,solved){
+ var s=learner(),phase=solved?2:s.help||0;
+ var equation='<div class="eq" dir="ltr">'+q.display.split(' ').map(function(x){
+  return x==='?'?'<b class="unknown">'+(phase===2?q.answer:'?')+'</b>':/^\d+$|^[¼½]$/.test(x)?'<strong>'+x+'</strong>':'<i>'+x+'</i>'
+ }).join('')+'</div>';
+ if(!phase)return '<div class="firstTry">'+equation+'<p>'+txt(Coach.text(q.review?'review':q.kind==='add'||q.kind==='sub'?'fingers':'think',lang))+'</p></div>';
+ var a=q.a,b=q.b,c=q.icon,m='',kind=q.kind,steps=Coach.steps(q),plus=q.op==='+',g,i;
+ if(kind==='add'||kind==='sub'||kind==='missing'){
+  var change=kind==='missing'?q.answer:b,remain=plus?a:a-change;
+  function tokens(n,cls){
+   var h='';for(var j=0;j<n;j++){
+    var step=kind==='missing'?j:j+1;
+    h+='<div class="piece '+cls+'" data-hop="'+(cls==='start'?(kind==='missing'?-1:0):step)+'" style="--at:'+(cls==='start'?0:.95+j*.55)+'s">'+item(c)+'</div>'
+   }return h
+  }
+  m='<div class="pieces '+((remain+change)>10?'many':'')+'">'+tokens(remain,'start')+tokens(change,plus?'join':'cross')+'</div>'
+ }else if(kind==='tens'){
+  for(i=0;i<a;i++)m+='<div class="rod" data-hop="0">'+new Array(11).join('<i></i>')+'</div>';
+  m+='<div class="singles" data-hop="1">'+new Array(b+1).join('<i></i>')+'</div>'
+ }else{
+  var times=kind==='multiply',groups=times?a:b,each=times?b:a/b;
+  for(g=0;g<groups;g++){
+   m+='<div class="basket '+(!times&&!g?'focusPack':'')+'" '+(times?'data-hop="'+g+'"':'')+'>';
+   for(i=0;i<each;i++)m+='<div class="piece deal" '+(!times&&!g?'data-hop="'+i+'"':'')+' style="--at:'+(.12+(times?g*.65:(i*groups+g)*.14))+'s">'+item(c)+'</div>';
+   m+='</div>'
+  }
+ }
+ var path='';
+ if(phase===2)path='<div class="steps" dir="ltr">'+steps.map(function(v,i){return (i?'<i>›</i>':'')+'<b data-hop="'+i+'">'+v+'</b>'}).join('')+'</div>';
+ return '<div class="worked '+(phase===2?'complete ':'guiding ')+'op-'+kind+'">'+equation+'<div class="model" dir="ltr">'+m+'</div>'+path+'</div>'
+}
+function lightStep(i){
+ var parts=ui.querySelectorAll('[data-hop]'),track=ui.querySelectorAll('.steps b'),unknown=ui.querySelector('.worked.complete .unknown');
+ if(unknown&&track.length&&!$('result'))unknown.textContent=i<track.length-1?'?':track[track.length-1].textContent;
+ for(var j=0;j<parts.length;j++){
+   var el=parts[j],n=+el.getAttribute('data-hop');
+   el.classList.toggle('mark',n===i);
+   el.classList.toggle('pending',n>i)
+ }
+}
+function explain(q,solved,repeat){
+ var s=learner(),steps=Coach.steps(q),full=solved||s.help===2,run=tick;
+ clearTimeout(guideTimer);
+ if(!full){
+   if(!data.mute)speak([Coach.explain(q),'@try']);
+   return
+ }
+ // First-try success needs only a short confirmation. Replay the
+ // working with the numbered track when support was requested.
+ var demo=repeat||!solved||s.manual||s.help||s.tried||s.modelled;
+ var pre=solved?'@'+successKey(q):Coach.explain(q);
+ if(!demo){
+   if(!data.mute)speak([pre,q.answer]);return
+ }
+ lightStep(-1);
+ if(data.mute){
+   var at=0;
+   function step(){if(tick!==run)return;lightStep(at++);if(at<steps.length)guideTimer=setTimeout(step,630)}
+   step();return
+ }
+ speak([pre].concat(steps,solved?[]:['@try']),function(v,i){if(i&&i<=steps.length)lightStep(i-1)},function(){if(run===tick)lightStep(steps.length-1)})
+}
+
 function status(){
  var n=p.level;
  return p.stats[n]||(p.stats[n]={count:0,together:0,first:0,help:0})
 }
 function advance(){
- var s=status(),manual=!p.solo,first=p.tried===0;
+ var s=status(),manual=p.manual===undefined?!p.solo:p.manual,first=p.tried===0&&!p.help&&!p.modelled,previous=p.level;
+ saveReview(puzzle(),manual);
  s.count++;if(manual)s.together++;else if(first)s.first++;else s.help++;
  p.streak=manual?p.streak:first?p.streak+1:0;
- if(first||manual||p.tried===1)p.round++;
- if(p.solo){p.struggles=p.tried>1?(p.struggles||0)+1:0;if(p.struggles>=2&&p.n>=3&&p.level>1){p.level--;p.round=0;p.struggles=0}}
+ if(manual||p.tried<=1)p.round++;
+ if(!manual){p.struggles=p.tried>1?(p.struggles||0)+1:0;if(p.struggles>=2&&p.n>=3&&p.level>1){p.level--;p.round=0;p.struggles=0}}
  if(p.round>=10){
  if(p.level<10)p.level++;
  p.round=0
  }
+ if(previous!==p.level)p.reviews=[];
+ delete p.manual;p.help=0;p.modelled=false;
  p.n++;p.rank=Math.max(p.rank,p.level);p.solved=false;p.tried=0;p.match=false;p.typed='';
  if(p.n<=3){
  p.last=p.young?clues[p.n-1][p.pet]:rescueText[p.n-1];play('clue')
@@ -198,53 +308,55 @@ function objects(n,icon,base,cls){
 function chunks(n,icon,base,cls){var out='';for(var i=0;i<n;i+=5)out+='<div class="chunk">'+objects(Math.min(n-i,5),icon,base+i,cls)+'</div>';return out}
 function draw(q,solved){
  var a=q.a,b=q.b,c=q.icon,m='',eq=q.display,total=a,style='',op=q.op;
- if(q.kind==='add'||q.kind==='sub'){
- var plus=q.kind==='add';total=plus?a+b:a;
- m=chunks(plus?a:a-b,c,0,'first')+chunks(b,c,plus?a:a-b,plus?'arrive':'leave')
- }else if(q.kind==='compare'||q.kind==='measure'){
- style='compare';m=[a,b].map(function(val,i){return '<div class="pair">'+objects(val,q.kind==='measure'?'block':c,0,'')+'<strong>'+val+'</strong></div>'}).join('');
+ if(q.kind==='compare'||q.kind==='measure'){style='compare';m=[a,b].map(function(val,i){return '<div class="pair">'+objects(val,q.kind==='measure'?'block':c,0,'')+'<strong>'+val+'</strong></div>'}).join('');
  }else if(q.kind==='sequence'){
  m=q.items.map(function(x){return '<b class="seq '+(x==='?'?'gap':'')+'">'+(x==='?'&&solved?q.answer:x)+'</b>'}).join('');eq=''
  }else if(q.kind==='shapes'||q.kind==='colours'){
  m=q.items.map(function(x,i){return objects(1,x,i,x===op?'target':'other')}).join('')
- }else if(q.kind==='tens'){
- total=a+b;
- for(var j=0;j<a;j++)m+='<div class="rod">'+new Array(11).join('<i></i>')+'</div>';
- m+='<div class="singles">'+new Array(b+1).join('<i></i>')+'</div>'
- }else if(q.kind==='missing'){
- m=chunks(op==='+'?b:a,c,0,'');style='missing';
  }else if(q.kind==='count'){
  m=chunks(a,c,0,'count')
- }else{
- var groups=q.kind==='multiply'?a:b,each=q.kind==='multiply'?b:a/b;
- total=groups*each;style='groups';
- for(var g=0;g<groups;g++)m+='<div class="pack">'+objects(each,c,g*each,'')+'</div>'
  }
- if(q.kind==='missing')total=Math.max(a,b);
  return '<div class="diagram '+style+' '+sizes(total)+'" dir="ltr">'+m+'</div>'+(eq?'<div class="eq" dir="ltr">'+eq.replace('?','<b>'+(solved?q.answer:'?')+'</b>')+'</div>':'')
 }
-function replay(q,solved){
- if(data.mute){toast(T('Sound is off','Son coupé','الصَّوْتُ مُغْلَقٌ'));return}
+function replay(q,solved,auto){
+ if(Coach.operation(q)&&(solved||learner().help)){
+   explain(q,solved,!auto);return
+ }
+ if(data.mute){if(!auto)toast(T('Sound is off','Son coupé','الصَّوْتُ مُغْلَقٌ'));return}
  if(solved){
- var seq=[];
- if(q.kind==='count'){if($('result'))$('result').textContent='1';for(var i=1;i<=q.answer;i++)seq.push(i)}
- speak(seq.length?seq:[q.answer],function(x,j){
- var units=ui.querySelectorAll('.count');for(var z=0;z<units.length;z++)units[z].classList.toggle('glow',z===j);
- if($('result'))$('result').textContent=String(x)
- },function(){if($('result'))$('result').textContent=String(q.answer)})
- }else if(p.solo||view==='coop')speak(q.tokens);else if(q.kind==='count')replay(q,true);else {var numbers=q.tokens.filter(function(x){return typeof x==='number'});speak(numbers.length?numbers:q.kind==='compare'||q.kind==='measure'?[q.a,q.b]:[q.answer])}
+   var seq=[],answered=view==='coop'?coopRight:p.solved;
+   if(q.kind==='count'){
+     if($('result'))$('result').textContent='1';
+     for(var i=1;i<=q.answer;i++)seq.push(i);
+     if(answered&&successKey(q)!=='together')seq.push('@'+successKey(q))
+   }else seq=['@'+successKey(q),q.answer];
+   speak(seq,function(x,j){
+     if(typeof x!=='number')return;
+     var units=ui.querySelectorAll('.count');for(var z=0;z<units.length;z++)units[z].classList.toggle('glow',z===j);
+     if($('result'))$('result').textContent=String(x)
+   },function(){if($('result'))$('result').textContent=String(q.answer)})
+ }else if(learner().tried&&!Coach.operation(q))speak(['@look'].concat(q.tokens));
+ else if(!p.solo&&view!=='coop'&&q.kind==='count')replay(q,true);
+ else speak(q.tokens)
 }
 function guess(x){
- var q=puzzle();
- if(view==='coop'){if(x===q.answer){coopRight=true;hint=false}else hint=true;render();return}
- if(p.solved)return;
- digit='';p.typed='';
- if(x===q.answer){p.solved=true;hint=false}else{p.tried++;p.streak=0;hint=true}
- save();render()
+ var q=puzzle(),s=learner(),ok=x===q.answer;
+ if(view==='coop'?coopRight:p.solved)return;
+ if(view==='coop')coopRight=ok;
+ else{
+   digit=p.typed='';p.solved=ok;
+   if(ok)p.manual=!p.solo;else p.streak=0
+ }
+ hint=!ok;
+ if(!ok){
+   s.tried++;
+   if(Coach.operation(q))s.help=Math.min(2,(s.help||0)+1)
+ }
+ if(s===p)save();render()
 }
 function typeMode(){return view==='question'&&p.solo&&p.streak>=6&&p.level>=3&&!p.solved}
 function keypad(){
- return '<div class="keypad">'+[1,2,3,4,5,6,7,8,9,0].map(function(x){return btn(''+x,''+x,function(){digit=(digit.length>=3?'':digit)+x;p.typed=digit;save();$('typed').textContent=digit},'digit')}).join('')+btn('R',ico('back'),function(){digit=digit.slice(0,-1);p.typed=digit;save();$('typed').textContent=digit||'?'},'digit del')+btn('OK G',k('OK'),function(){if(digit)guess(+digit)},'gold enter')+'</div>'
+ return '<div class="keypad">'+[1,2,3,4,5,6,7,8,9,0].map(function(x){return btn(''+x,''+x,function(){digit=(digit.length>=3?'':digit)+x;p.typed=digit;save();if($('extraHelp'))$('extraHelp').hidden=!!digit;$('typed').textContent=digit},'digit')}).join('')+btn('R',ico('back'),function(){digit=digit.slice(0,-1);p.typed=digit;save();if($('extraHelp'))$('extraHelp').hidden=!!digit;$('typed').textContent=digit||'?'},'digit del')+btn('OK G',k('OK'),function(){if(digit)guess(+digit);else if(!p.help||p.help<2)showHelp()},'gold enter')+'</div>'
 }
 function answerButtons(q,match){
  return '<div class="choices">'+q.choices.map(function(x,i){
@@ -253,13 +365,18 @@ function answerButtons(q,match){
 function question(){
  var q=puzzle(),coop=view==='coop',solved=coop?coopRight:p.solved,typed=typeMode(),match=!coop&&!p.solo&&p.match;
  var who=coop?(!!coopStep===(p.age<=data.profiles[joining].age)?joining:index):index;
- var friend=data.profiles[who];if(!coop&&p.tried&&!solved)hint=true;
+ var friend=data.profiles[who],s=learner(),op=Coach.operation(q),phase=s.help||0,study=op&&phase===2&&!solved&&!!(coop||p.solo);
+ if(study)typed=false;
+ if(s.modelled)q.choices.push(q.choices.shift());
+ hint=!!s.tried&&!solved;
  var header=bar(coop?backButton(function(){nav('map')}):menuBtn(typed?'Y back':null),'<div class="level">'+ico('star')+txt(coop?T('Island ','Île ','جَزِيرَةٌ ')+num(who+1):level(p))+'</div>'+btn(typed?'B':'B 4',ico('sound')+(typed?k('B'):k(4)),function(){replay(q,solved)},'pill',T('Replay','Réécouter','أَعِدِ الصَّوْتَ')));
  var f='',result='',msg=q.prompt,ctl='',pic=p.n<3&&!coop?(p.young?art('egg'+p.pet,'questEgg'):'<div class="sos"><i></i><strong>SOS</strong></div>'):pet(friend.pet);
  if(coop&&coopStep===0)msg=T('How many berries can you find?','Combien de baies vois-tu ?','كَمْ حَبَّةَ تُوتٍ تَرَى؟');
  if(solved){
  result='<b id="result">'+q.answer+'</b>';
- ctl=next(T('Continue','Continuer','نُكْمِلُ'),coop?function(){if(coopStep){p.decor.push('star');data.profiles[joining].decor.push('star');save();nav('map');toast(T('A star for each island!','Une étoile pour chaque île !','نَجْمَةٌ لِكُلِّ جَزِيرَةٍ!'))}else{coopRight=false;coopStep=1;nav('coop')}}:advance);
+ ctl=next(T('Continue','Continuer','نُكْمِلُ'),coop?function(){if(coopStep){p.decor.push('star');data.profiles[joining].decor.push('star');save();nav('map');toast(T('A star for each island!','Une étoile pour chaque île !','نَجْمَةٌ لِكُلِّ جَزِيرَةٍ!'))}else{team={tried:0};coopRight=false;coopStep=1;nav('coop')}}:advance);
+ }else if(study){
+ ctl=next(Coach.text('myturn',lang),myTurn)
  }else if(!p.solo&&!coop){
  if(q.kind==='count'&&p.n>=3&&p.level===1){
  if(match){msg=T('Point to the right number.','Montre le bon nombre.','أَشِرْ إِلَى الْعَدَدِ الصَّحِيحِ.');ctl=answerButtons(q,true)+next(T('Reveal','Vérifier','أَظْهِرِ الْإِجَابَةَ'),function(){guess(q.answer)})}
@@ -268,12 +385,20 @@ function question(){
  }else if(typed){
  result='<b id="typed">'+(digit||'?')+'</b>';ctl=keypad()
  }else ctl=answerButtons(q,false);
- if(hint&&!solved)f=txt(T('Look again','Regarde encore','اُنْظُرْ مَرَّةً أُخْرَى'));
+ if(solved)msg=q.kind==='count'&&successKey(q)==='together'?Coach.text('countWithMe',lang):words(successKey(q));
+ else if(op&&phase)msg=phase===2?Coach.text('check',lang):promptFor(q);
+ else if(hint&&!op)f=txt(promptFor(q));
+ var assist='';
+ if(op&&!solved&&phase<2){
+   var key=coop||p.solo?'OK':'5';
+   var action=btn(typed?'':key,k(key)+txt(Coach.text(phase?'how':'help',lang)),showHelp,'pill helpBtn');
+   assist='<div id="extraHelp" class="assist'+(hint?' hintText':'')+'"'+(typed&&digit?' hidden':'')+'>'+action+'</div>'
+ }
  var meta=coop?T('Together','Ensemble','مَعًا'):p.n<6?roundTitle():tr(names[places.indexOf(p.place)]);
  var step=coop?coopStep:p.n<6?p.n%3:p.turn%3;
  var badge='<span class="progress">'+txt(meta)+' <i>'+(step+1)+' / '+(coop?2:3)+'</i></span>';
- return header+'<div class="lesson '+(solved?'solved ':'')+(hint?'hint ':'')+'"><div class="mascot">'+pic+'</div><div class="board">'+badge+'<h2>'+txt(msg)+'</h2>'+draw(q,solved)+'</div></div>'+
- '<div class="answer">'+result+ctl+'</div>'+(f?'<div class="hintText">'+f+'</div>':'')+
+ return header+'<div class="lesson '+(solved?'solved ':'')+(hint?'hint ':'')+(op?'doing':'')+'"><div class="mascot">'+pic+'</div><div class="board">'+badge+'<h2>'+txt(msg)+'</h2>'+(op?problem(q,solved):draw(q,solved))+'</div></div>'+
+ '<div class="answer">'+result+ctl+'</div>'+assist+(f?'<div class="hintText">'+f+'</div>':'')+
  (!coop&&!solved&&!typed?footer(btn('8',ico('back')+txt(T('Easier','Plus facile','أَسْهَلُ'))+k(8),easier,'glass')+'<div class="spacer"></div>'+btn('9',txt(mode())+k(9),toggleMode,'glass')):'')
 }
 
@@ -284,7 +409,7 @@ function easier(){
  if(p.level===1||p.n<3){p.solo=false;p.match=false;p.streak=0;save();dismiss();toast(T('Count together','Comptons ensemble','لِنَعُدَّ مَعًا'));return}
  setLevel(p.level-1)
 }
-function setLevel(n){p.level=n;p.round=p.n<3?p.n:0;p.tried=0;p.streak=0;p.match=p.solved=false;digit=p.typed='';save();dismiss();toast(level(p).replace(/<[^>]+>/g,''))}
+function setLevel(n){delete p.manual;p.help=0;p.modelled=false;p.reviews=[];p.level=n;p.round=p.n<3?p.n:0;p.tried=0;p.streak=0;p.match=p.solved=false;digit=p.typed='';save();dismiss();toast(level(p).replace(/<[^>]+>/g,''))}
 function dialog(h,s,c,goBack){
  return '<div class="veil"><section role="dialog" aria-modal="true" class="panel '+(c||'')+'"><div class="heading"><h2>'+txt(h)+'</h2>'+backButton(goBack||dismiss)+'</div>'+s+'</section></div>'
 }
@@ -334,7 +459,7 @@ function overlay(){
  return dialog(T('Family play','En famille','لَعِبٌ عَائِلِيٌّ'),s)
  }
  if(over==='chooseTeam'||over==='chooseGift'){
- data.profiles.forEach(function(a,i){if(i!==index)s+=row(i+1,T('Island ','Île ','جَزِيرَةٌ ')+num(i+1),function(){joining=i;if(over==='chooseTeam'){coopStep=0;coopRight=false;nav('coop')}else pop('gift')})});
+ data.profiles.forEach(function(a,i){if(i!==index)s+=row(i+1,T('Island ','Île ','جَزِيرَةٌ ')+num(i+1),function(){joining=i;if(over==='chooseTeam'){team={tried:0};coopStep=0;coopRight=false;nav('coop')}else pop('gift')})});
  return dialog(T('Choose an island','Choisis une île','اِخْتَرْ جَزِيرَةً'),s,'',other('family'))
  }
  if(over==='gift'){
@@ -360,14 +485,14 @@ function render(){
  if(!over&&(view==='question'||view==='coop')){
  var q=puzzle(),done=view==='coop'?coopRight:p.solved;
  if(done){ui.insertAdjacentHTML('beforeend','<div class="prize">'+[1,2,3,4,5,6].map(function(){return ico('star')}).join('')+'</div>')}
- if(done||view==='coop'||p.solo||$('result')){
+ if(done||view==='coop'||p.solo||learner().help||$('result')){
  replayIfOn(q,done||!!$('result'))
  }
  }else if(!over&&p&&p.solo&&['opening','clue','baby','grow','tale'].indexOf(view)>=0){
  var storyText=ui.querySelector('.paper p');if(storyText){var readStory=function(){speak([{text:storyText.textContent}])};hot.B=hot['4']=readStory;readStory()}
  }
 }
-function replayIfOn(q,d){if(!data.mute)replay(q,d)}
+function replayIfOn(q,d){replay(q,d,true)}
 ui.addEventListener('click',function(e){
  var a=e.target.closest('button');if(a&&ui.contains(a)&&!a.closest('.inactive'))actions[+a.getAttribute('data-act')]()
 });
