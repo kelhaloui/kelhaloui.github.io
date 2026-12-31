@@ -24,9 +24,10 @@ var stories=['إِبْرَاهِيم','يُوسُف','نُوح','هُود','صَ
 var starts=[1,17,42,64,75,88,116,120,127,128,130,132,140];
 var faces=['🦁','🐰','🐼','🐯','🐥','🦊','🐱','🐨'];
 var key='qisas.reader.v1',data,localOK=true;
-function fresh(name,f){return {name:name,f:f,marked:[],pos:{},done:{},won:{},last:0,size:1,density:0,style:0}}
+function fresh(name,f){return {name:name,f:f,marked:[],pos:{},done:{},won:{},last:0,size:1,density:0,style:0,layout:0}}
 try{data=JSON.parse(localStorage.getItem(key))}catch(e){localOK=false}
 if(!data||!data.profiles||!data.profiles[data.current])data={current:0,profiles:[fresh('القارِئ الصَّغير',0)]};
+data.profiles.forEach(function(p){if(p.layout!==1&&p.layout!==2)p.layout=0});
 var u=data.profiles[data.current],view='home',filter=0,story=0,n=1,page=0,pages=[],toastTimer,dialog='',returnFocus,selectedFace=0,edit=false,quizChoices=[],wrong=-1,picked=-1;
 function save(){try{localStorage.setItem(key,JSON.stringify(data))}catch(e){localOK=false}}
 function toast(t){clearTimeout(toastTimer);$('toast').textContent=t;toastTimer=setTimeout(function(){$('toast').textContent=''},3800)}
@@ -38,6 +39,39 @@ function next(s){if(u.last&&getStory(u.last)===s&&!u.done[u.last])return u.last;
 function first(){if(u.last&&!u.done[u.last])return u.last;for(var k=u.last+1;k<140;k++)if(!u.done[k])return k;for(k=1;k<140;k++)if(!u.done[k])return k;return 1}
 function face(f){return '<span class="face" aria-hidden="true">'+faces[f]+'</span>'}
 function art(i){return '<span class="art" aria-hidden="true" style="background-position:'+([.36,50,99.64][i%3])+'% '+([.2,33.4,66.6,99.7][Math.floor(i/3)])+'%"></span>'}
+// Entries use the original one-based sentence number, independent of page size.
+function sceneFor(k,si){
+ var arr=window.SCENES&&window.SCENES[k-1];
+ if(!arr||!arr.length)return '';
+ var id=arr[0][0];for(var i=1;i<arr.length&&arr[i][1]<=si;i++)id=arr[i][0];
+ return id
+}
+function imagePath(id){return 'art/'+id+'.jpg?v=1.3.0'}
+var sceneImage;
+function placeScene(){
+ var slot=$('picture');if(!slot||!document.createElement)return;
+ var id=slot.getAttribute('data-scene');if(!id)return;
+ if(!sceneImage){sceneImage=document.createElement('img');sceneImage.alt=''}
+ if(sceneImage.getAttribute('data-scene')!==id){
+  sceneImage.setAttribute('data-scene',id);sceneImage.alt=window.ALT[id];sceneImage.src=imagePath(id)
+ }
+ slot.appendChild(sceneImage)
+}
+function modeName(){return ['beside','above','textOnly'][u.layout||0]}
+function paperWidth(w,h){
+ var usable=Math.min(w*.95,1680)*.953;
+ if(!u.layout&&w>=851)return usable-Math.min(usable*.375,Math.max(232,h-(h<=800?268:326)))-w*.022;
+ return usable-10
+}
+function sceneLayout(){
+ return options('مَوْضِعُ الصُّورَةِ','layout',['بِجَانِبِ النَّصِّ','فَوْقَ النَّصِّ','النَّصُّ وَحْدَهُ'])+
+ '<div class="miniScene '+modeName()+'" id="miniScene">'+(u.layout===2?'':'<img class="smallPic" alt="">')+'<div><strong>'+book[n-1].t+'</strong><span></span><span></span><span></span></div></div>'
+}
+function setSmall(){
+ var m=$('miniScene');if(!m||!m.querySelector)return;
+ var img=m.querySelector('img');var id=view==='read'&&pages[page]?pages[page][0].scene:sceneFor(view==='chapters'?next(story):first(),1);
+ if(img&&id)img.src=imagePath(id)
+}
 function meter(num,total){return '<span class="meter"><i style="width:'+(100*num/total)+'%"></i></span>'}
 function controls(short){
 return '<div class="cluster">'+btn('guide',icon('remote'),'glass round tvhelp','أزرار التحكم')+btn('settings',icon('gear'),'round glass','إعدادات القراءة')+btn('awards','<span class="star">'+icon('star')+'</span>'+stars(),'glass count','نجومي '+stars())+btn('profile',face(u.f)+(short?'':'<span class="who">'+esc(u.name)+'</span>'+icon('down','down')),'glass profile','القارئ '+u.name)+'</div>'}
@@ -88,7 +122,9 @@ function chapters(){
  for(var j=starts[story]+6*section;j<Math.min(starts[story+1],starts[story]+6*section+6);j++){
  var entry=book[j-1];if(!entry)continue;
  var action='read:'+j;choices.push(action);
- lessons+=btn(action,keycap(choices.length)+'<span class="lessonTitle"><small>الْفَصْلُ '+(j-starts[story]+1)+'</small>'+entry.t+'</span>'+(u.done[j]?star():''),'lesson'+(u.done[j]?' done':j===k?' current':''));
+ var cover=sceneFor(j,1);
+ var chip=cover?'<span class="thumb" style="background-image:url('+imagePath(cover)+')">'+keycap(choices.length)+'</span>':keycap(choices.length);
+ lessons+=btn(action,chip+'<span class="lessonTitle"><small>الْفَصْلُ '+(j-starts[story]+1)+'</small>'+entry.t+'</span>'+(u.done[j]?star():''),'lesson'+(u.done[j]?' done':j===k?' current':''));
  }
  app.innerHTML=nav('قَصَصُ النَّبِيِّينَ')+'<main class="content shell"><div class="panel summary">'+art(story)+'<div class="detail"><h1>'+titleFor(story)+'</h1><p>'+(story===7?'عَلَيْهِمَا السَّلَامُ':'عَلَيْهِ السَّلَامُ')+' · '+a+' مِنْ '+b+'</p>'+meter(a,b)+btn('read:'+k,icon('book')+(a===b?'أَقْرَأُ مِنْ جَدِيدٍ':a||u.pos[k]?'أُوَاصِلُ الْقِرَاءَةَ':'أَبْدَأُ الْقِرَاءَةَ'),'primary')+'</div></div><div class="between lessonbar"><h2 class="heading">'+icon('list')+'فُصُولُ الْقِصَّةِ</h2>'+pagePicker(section)+'</div><div class="lessons">'+lessons+'</div></main>';
  remoteBar()
@@ -174,7 +210,7 @@ function linked(t){
  return /^(?:[وف]?(?:لا|لم|لن|في|من|عن|إلى|على|أن|إن|ما|قد|هل|يا|ثم|إذا|لما|إلا|ليس|ليست|هو|هي|كان|كانت|غير|كل|هذا|هذه|أي|بين|بعد|قبل|عند|إذ|حتى|لو|أو|الذي|التي|الذين|ابن|بن)|و|ف)$/.test(plain(t))
 }
 function sentenceGroups(all){
- var groups=[],from=0,idx=0,pauses=[];
+ var groups=[],from=0,idx=0,pauses=[],firstSentence=0;
  all.forEach(function(tokens,i){
   var marks=chapterCuts[i];
   marks.forEach(function(offset){
@@ -183,17 +219,17 @@ function sentenceGroups(all){
   idx+=tokens.length;
   // A quotation belongs with the words introducing it.
   if(i+1<all.length&&/[:،]$/.test(tokens[tokens.length-1]))return;
-  groups.push({start:from,end:idx,pauses:pauses});from=idx;pauses=[]
+  groups.push({start:from,end:idx,pauses:pauses,si:firstSentence});from=idx;pauses=[];firstSentence=i+1
  });
  return groups
 }
 function pageMetrics(w,h){
  var compact=w<=680,wide=w>=851;
- var width=Math.min(w*(compact?.92:w<=1100?.93:.88),w>=1600?1530:1250);
- var pad=compact?24:width*(wide&&h<=800?.05:.08);
+ var width=paperWidth(w,h);
+ var pad=0;
  var leading=compact?1.82:wide&&h<=800?1.78:1.88;
  if(holy.some(Boolean))leading=Math.max(leading,1.92);
- var fixed=compact?440:!wide?520:h<=690?325:h<=800?365:490;
+ var fixed=(compact?370:!wide?358:h<=800?272:335)+((u.layout===1||(!u.layout&&!wide))?Math.min(205,h*.23):0);
  var room=Math.max(size*leading*2,h-fixed);
  var ctx=null;
  if(document.createElement){
@@ -244,18 +280,19 @@ function splitSentence(group,m){
 }
 function paginate(){
  var w=window.innerWidth,h=window.innerHeight;
- size=Math.round(Math.min(w<680?[34,43,52][u.size]:[46,60,75][u.size],w*(w<680?.123:.084)));
+ size=Math.round(Math.min(w<680?[31,38,46][u.size]:h<=800?[42,53,66][u.size]:[50,63,80][u.size],w*(w<680?.114:.084)));
  var all=prepareChapter(n);pages=[];
  var m=pageMetrics(w,h),per=[1,2,3][u.density],used=0,whole=[];
  function flush(){if(whole.length)pages.push(whole);whole=[];used=0}
- sentenceGroups(all).forEach(function(group,si){
+ sentenceGroups(all).forEach(function(group){
+  var si=group.si;
   var ends=splitSentence(group,m),from=group.start;
   ends.forEach(function(end){
-   var part={start:from,text:flat.slice(from,end),si:si};
+   var part={start:from,text:flat.slice(from,end),si:si,scene:sceneFor(n,si+1)};
    var lines=lineCount(from,end,m);
    if(ends.length>1){flush();pages.push([part])}
    else{
-    if(whole.length>=per||used+lines>m.lines)flush();
+    if((whole.length&&whole[0].scene!==part.scene)||whole.length>=per||used+lines>m.lines)flush();
     whole.push(part);used+=lines
    }
    from=end
@@ -265,26 +302,36 @@ function paginate(){
 }
 // Fit only when a complete phrase would go behind the TV controls.
 function fitPassage(){
- var area=app.querySelector('.pageText'),bar=$('remoteBar');
- if(!area||!area.clientWidth||method()===1||!bar||!area.getBoundingClientRect)return;
- var para=area.querySelector('.sentence');if(!para||!para.offsetHeight)return;
- var room=window.innerHeight-bar.offsetHeight-(area.getBoundingClientRect().top+window.pageYOffset)-16;
- if(room<=0)return;
- var style=window.getComputedStyle(area);
- room-=parseFloat(style.paddingTop)+parseFloat(style.paddingBottom);
- var px=size,minimum=Math.min(size,innerWidth<=680?26:36);
- function height(){
-  var sum=0,rows=area.querySelectorAll('.sentence');
-  for(var r=0;r<rows.length;r++)sum+=rows[r].offsetHeight;
-  return sum+(rows.length-1)*7
+ var area=app.querySelector('.pageText'),bar=$('remoteBar'),row=$('readingRow');
+ if(!row||!area||!area.clientWidth||!bar||!area.getBoundingClientRect)return;
+ var w=window.innerWidth,h=window.innerHeight,deck=app.querySelector('.reader .panel');
+ var stacked=(u.layout===1||(!u.layout&&w<851))&&!!pages[page][0].scene;
+ var reserve=bar.offsetHeight+14;
+ var top=row.getBoundingClientRect().top+(window.pageYOffset||0);
+ var extra=deck.getBoundingClientRect().bottom-row.getBoundingClientRect().bottom;
+ var available=Math.max(120,h-top-reserve-extra);
+ var imgH=stacked?Math.min(222,Math.max(90,available*.39)):Math.min(available-14,row.clientWidth*.375);
+ var maxTxt=available-12-(stacked?imgH+8:0);
+ row.style.setProperty('--photo',Math.round(imgH)+'px');
+ row.style.setProperty('--readingHeight',Math.max(120,available)+'px');
+ var para=area.querySelector(method()===1?'.solo':'.sentence');
+ if(!para||!para.offsetHeight)return;
+ var solo=method()===1;
+ function fits(){
+  return area.scrollWidth<=area.clientWidth+2&&area.offsetHeight<=maxTxt+2
  }
- if(height()<=room)return;
- var lo=minimum,hi=size-1;
+ function setSize(px){if(solo)para.style.fontSize=px+'px';else area.style.setProperty('--size',px+'px')}
+ var lo=Math.min(size,w<680?23:30),hi=solo?parseInt(para.style.fontSize,10):size;
+ if(fits())return;
  while(lo<hi){
-  px=Math.ceil((lo+hi)/2);area.style.setProperty('--size',px+'px');
-  if(height()<=room)lo=px;else hi=px-1
+  var mid=Math.ceil((lo+hi)/2);setSize(mid);
+  if(fits())lo=mid;else hi=mid-1
  }
- area.style.setProperty('--size',lo+'px')
+ setSize(lo);
+ if(!fits()&&stacked){
+  var smaller=Math.max(76,imgH-(area.offsetHeight-maxTxt));
+  row.style.setProperty('--photo',Math.floor(smaller)+'px')
+ }
 }
 function indexPage(ix){var z=0;for(var i=0;i<pages.length;i++){if(pages[i][0].start<=ix)z=i}return z}
 
@@ -302,7 +349,7 @@ function drawReader(){
  var body;
  if(isolated){
  var glyphs=flat[cursor].replace(/[\u064b-\u065f\u0670\u06d6-\u06ed]/g,'').length;
- var fontsize=Math.floor(Math.min(size*1.8,window.innerWidth*.76/Math.max(3,glyphs*.63)));
+ var fontsize=Math.floor(Math.min(size*1.8,paperWidth(window.innerWidth,window.innerHeight)*.93/Math.max(3,glyphs*.63)));
  body='<p class="solo" aria-live="polite" aria-atomic="true" style="font-size:'+fontsize+'px">'+btn('advance',esc(flat[cursor]),'singleWord'+verseClass(cursor),flat[cursor])+'</p>';
  }else{
  body=pages[page].map(function(c){return '<p class="sentence'+(holy.slice(c.start,c.start+c.text.length).some(Boolean)?' hasAyah':'')+'">'+c.text.map(function(w,i){
@@ -311,11 +358,12 @@ function drawReader(){
  return (i<c.text.length-1&&attach(ix)?'<span class="linked">':'')+term+(i>0&&attach(ix-1)?'</span>':'')
  }).join(' ')+'</p>'}).join('')
  }
- var head='<div class="between readhead"><div class="chapter-id">'+art(story)+'<div><div class="meta">الْفَصْلُ '+(n-starts[story]+1)+' مِنْ '+len(story)+'</div><h1>'+lesson.t+'</h1></div></div>'+modeStrip()+'</div>';
- var navrow='<div class="gamebar">'+btn('prev','السَّابِقُ','plain','',progress===0?'disabled':'')+'<div role="status" class="pageIndex">'+(wordwise?'الْكَلِمَةُ ':'')+(progress+1)+' مِنْ '+total+'</div>'+btn('advance',atEnd?icon('check')+'أَتْمَمْتُ':'التَّالِي','primary')+'</div>';
- app.innerHTML=nav(stories[story],true)+'<main class="shell reader"><section class="panel">'+head+meter(progress+1,total)+'<div class="pageText" style="--size:'+size+'px">'+body+'</div><div class="actions" id="actions"></div></section>'+navrow+'</main>';
+ var head='<div class="between readhead"><div class="chapter-id"><span class="bookIcon">'+icon('book')+'</span><div><div class="meta">الْفَصْلُ '+(n-starts[story]+1)+' مِنْ '+len(story)+'</div><h1>'+lesson.t+'</h1></div></div>'+modeStrip()+'</div>';
+ var navrow=btn('prev','السَّابِقُ','plain turnPage','السَّابِقُ',progress===0?'disabled':'')+'<div role="status" class="pageIndex">'+(wordwise?'الْكَلِمَةُ ':'')+(progress+1)+' مِنْ '+total+'</div>'+btn('advance',atEnd?icon('check')+'أَتْمَمْتُ':'التَّالِي','primary turnPage');
+ var pic=u.layout===2||!pages[page][0].scene?'':'<figure class="scenePic" id="picture" data-scene="'+pages[page][0].scene+'"></figure>';
+ app.innerHTML=nav(titleFor(story),true)+'<main class="shell reader"><section class="panel">'+head+meter(progress+1,total)+'<div id="readingRow" class="readingRow '+modeName()+'"><div class="pageText" style="--size:'+size+'px">'+body+'</div>'+pic+'</div><div class="bottomRow"><div class="actions" id="actions"></div><div class="gamebar">'+navrow+'</div></div></section></main>';
  $('actions').innerHTML=btn('gloss',icon('words')+'مَعَانِي الْكَلِمَاتِ','soft')+btn('print',icon('book')+'النَّصُّ الْأَصْلِيُّ','pale')+btn('guide',icon('remote')+'أَزْرَارُ التَّحَكُّمِ','plain shortkeys');
- remoteBar();fitPassage();
+ placeScene();remoteBar();fitPassage();
 }
 function highlight(i){
  if(method()===2){cursor=i;drawReader();return}
@@ -426,7 +474,9 @@ function closeModal(){
   if(dialog==='settings'){settings();return}
   remoteBar();return
  }
- dialog='';document.body.style.overflow='';app.removeAttribute('aria-hidden');if('inert' in app)app.inert=false;focusOn(returnFocus);remoteBar()
+ dialog='';document.body.style.overflow='';app.removeAttribute('aria-hidden');if('inert' in app)app.inert=false;remoteBar();
+ if(view==='read')fitPassage();
+ focusOn(returnFocus)
 }
 function gloss(){
  var q=book[n-1].q;
@@ -434,7 +484,8 @@ function gloss(){
 }
 function options(label,field,labels){return '<section class="line"><h3>'+label+'</h3><div class="selects">'+labels.map(function(s,i){return btn(field+':'+i,s,u[field]===i?'primary':'plain','','aria-pressed="'+(u[field]===i)+'"')}).join('')+'</div></section>'}
 function settings(){
- modal('settings','إِعْدَادَاتُ الْقِرَاءَةِ','<h3 class="line">طَرِيقَةُ الْقِرَاءَةِ</h3>'+modeStrip()+options('حَجْمُ الْخَطِّ','size',['كَبِير','أَكْبَر','كَبِير جِدًّا'])+options('عَدَدُ الْجُمَلِ فِي الصَّفْحَةِ','density',['1','2','3'])+'<p class="muted line">نَعْرِضُ الْجُمْلَةَ كَامِلَةً إِنِ اتَّسَعَتِ الصَّفْحَةُ، وَنَقِفُ عِنْدَ تَمَامِ الْمَعْنَى إِذَا طَالَتْ.</p>'+btn('close','تَمَّ','primary wide line')+btn('guide',icon('remote')+'أَزْرَارُ التَّحَكُّمِ','soft wide line')+btn('about','عَنِ الْكِتَابِ','wide'))
+ modal('settings','إِعْدَادَاتُ الْقِرَاءَةِ','<h3 class="line">طَرِيقَةُ الْقِرَاءَةِ</h3>'+modeStrip()+sceneLayout()+options('حَجْمُ الْخَطِّ','size',['كَبِير','أَكْبَر','كَبِير جِدًّا'])+options('عَدَدُ الْجُمَلِ فِي الصَّفْحَةِ','density',['1','2','3'])+'<p class="muted line">نَعْرِضُ الْجُمْلَةَ كَامِلَةً إِنِ اتَّسَعَتِ الصَّفْحَةُ، وَنَقِفُ عِنْدَ تَمَامِ الْمَعْنَى إِذَا طَالَتْ.</p>'+btn('close','تَمَّ','primary wide line')+btn('guide',icon('remote')+'أَزْرَارُ التَّحَكُّمِ','soft wide line')+btn('about','عَنِ الْكِتَابِ','wide'))
+ setSmall()
 }
 function profiles(){
  modal('profile','مَنْ يَقْرَأُ الْيَوْمَ؟','<div class="members">'+data.profiles.map(function(p,i){return btn('select:'+i,face(p.f)+esc(p.name)+(i===data.current?icon('check'):''),i===data.current?'soft':'plain')}).join('')+'</div>'+btn('new',icon('plus')+'قَارِئٌ جَدِيدٌ','primary wide line')+btn('edit','تَعْدِيلُ اسْمِي وَصُورَتِي','wide')+'<p class="muted">'+(localOK?'يُحْفَظُ تَقَدُّمُكَ عَلَى هَذَا الْجِهَازِ.':'التَّخْزِينُ غَيْرُ مُتَاحٍ، لَنْ تُحْفَظَ الْقِرَاءَةُ بَعْدَ الْإِغْلَاقِ.')+'</p>')
@@ -446,7 +497,7 @@ function editor(existing){
 }
 function select(i){data.current=i;u=data.profiles[i];save();closeAll();go('home')}
 function about(){
- modal('about','عَنِ الْكِتَابِ','<div class="gloss"><div><strong>تَهْذِيبُ قَصَصِ النَّبِيِّينَ</strong><p>الشَّيْخُ أَبُو الْحَسَنِ عَلِيٌّ الْحَسَنِيُّ النَّدْوِيُّ رَحِمَهُ اللَّهُ</p><p>تَهْذِيبُ أَحْمَدَ صَالِحٍ وَمُحَمَّدِ أَيُّوبَ</p><p class="muted">الإِصْدَارُ <bdi dir="ltr">1.2.0</bdi></p></div></div><p>نُقِلَتِ الْقِصَصُ مِنَ النُّسْخَةِ الْمُصَوَّرَةِ، وَقَدْ تَخْتَلِفُ بَعْضُ الْحَرَكَاتِ وَعَلَامَاتِ الْوَقْفِ. أُضِيفَتِ الْأَسْئِلَةُ وَشُرُوحُ الْكَلِمَاتِ لِلصِّغَارِ.</p><p class="muted line">الآيَاتُ بَيْنَ الْقَوْسَيْنِ ﴿ ﴾ بِالرَّسْمِ الْعُثْمَانِيِّ بِرِوَايَةِ حَفْصٍ عَنْ عَاصِمٍ، بِخَطِّ أَمِيرِي قُرْآن. <a href="https://quran.ai/" rel="noreferrer" target="_blank">مَصْدَرُ النَّصِّ الْقُرْآنِيِّ</a></p>'+btn('close','حَسَنًا','primary wide line'))
+ modal('about','عَنِ الْكِتَابِ','<div class="gloss"><div><strong>تَهْذِيبُ قَصَصِ النَّبِيِّينَ</strong><p>الشَّيْخُ أَبُو الْحَسَنِ عَلِيٌّ الْحَسَنِيُّ النَّدْوِيُّ رَحِمَهُ اللَّهُ</p><p>تَهْذِيبُ أَحْمَدَ صَالِحٍ وَمُحَمَّدِ أَيُّوبَ</p><p class="muted">الإِصْدَارُ <bdi dir="ltr">1.3.0</bdi></p></div></div><p>نُقِلَتِ الْقِصَصُ مِنَ النُّسْخَةِ الْمُصَوَّرَةِ، وَقَدْ تَخْتَلِفُ بَعْضُ الْحَرَكَاتِ وَعَلَامَاتِ الْوَقْفِ. أُضِيفَتِ الْأَسْئِلَةُ وَشُرُوحُ الْكَلِمَاتِ وَالرُّسُومُ التَّوْضِيحِيَّةُ لِلصِّغَارِ.</p><p class="muted line">الآيَاتُ بَيْنَ الْقَوْسَيْنِ ﴿ ﴾ بِالرَّسْمِ الْعُثْمَانِيِّ بِرِوَايَةِ حَفْصٍ عَنْ عَاصِمٍ، بِخَطِّ أَمِيرِي قُرْآن. <a href="https://quran.ai/" rel="noreferrer" target="_blank">مَصْدَرُ النَّصِّ الْقُرْآنِيِّ</a></p>'+btn('close','حَسَنًا','primary wide line'))
 }
 var job=0;
 function printView(){
@@ -513,7 +564,7 @@ function act(a){
  case 'answer':if(i===1){u.won[n]=1;save();showResult(true)}else{wrong=i;quiz(false)}break;
  case 'settings':settings();break;
  case 'about':about();break;
- case 'size':case 'density':
+ case 'layout':case 'size':case 'density':
  u[id]=i;save();
  if(view==='read'){paginate();page=indexPage(cursor);drawReader()}
  settings();focusOn(a);break;

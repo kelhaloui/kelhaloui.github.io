@@ -44,12 +44,12 @@ function env(){
    addEventListener(){} removeEventListener(){}
  }
  const get=id=>byId[id]||(byId[id]=new El());
- doc={body:new El('body'),head:new El('head'),documentElement:new El('html'),getElementById:get,createElement:t=>new El(t),addEventListener,removeEventListener:no,querySelectorAll:s=>['app','layer'].flatMap(i=>get(i).querySelectorAll(s)),querySelector:s=>doc.querySelectorAll(s)[0]||null};
+ doc={body:new El('body'),head:new El('head'),documentElement:new El('html'),getElementById:id=>{if(id==='picture'||id==='readingRow')return get('app').querySelector('#'+id);if(id==='miniScene')return get('layer').querySelector('#miniScene');return get(id)},createElement:t=>new El(t),addEventListener,removeEventListener:no,querySelectorAll:s=>['app','layer'].flatMap(i=>get(i).querySelectorAll(s)),querySelector:s=>doc.querySelectorAll(s)[0]||null};
  doc.activeElement=doc.body;
  function addEventListener(k,f){(events[k]||(events[k]=[])).push(f)}
  function emit(k,e){for(let f of events[k]||[])f(e)}
  const cx={document:doc,addEventListener,removeEventListener:no,innerWidth:1280,innerHeight:720,scrollY:0,scrollTo:no,scrollBy:no,location:{protocol:'https:',pathname:'/qisas/',assign(v){this.href=v}},setTimeout:no,clearTimeout:no,requestAnimationFrame:f=>f(),localStorage:{setItem(k,v){storage[k]=v},getItem:k=>storage[k]},console};
- cx.Math=Object.create(Math);cx.Math.random=()=>Math.random();cx.window=cx;vm.createContext(cx);for(let s of [book,prints,read('pauses.js'),read('ayat.js'),src])vm.runInContext(s,cx);
+ cx.Math=Object.create(Math);cx.Math.random=()=>Math.random();cx.window=cx;vm.createContext(cx);for(let s of [book,prints,read('pauses.js'),read('ayat.js'),read('scenes.js'),src])vm.runInContext(s,cx);
  function send(name,opts={}){
    let num=/^[0-9]$/.test(name),prevented=false;name=String(name);let e={type:'keydown',key:names[name]||name,code:num?'Digit'+name:name,keyCode:num?48+Number(name):codes[name]||0,target:doc.activeElement,repeat:false,preventDefault(){prevented=true},stopPropagation:no,stopImmediatePropagation:no,...opts};e.which=e.keyCode;
    emit('keydown',e);emit('keyup',{...e,type:'keyup'});return prevented
@@ -152,6 +152,27 @@ test('unassigned digits in auxiliary screens stay unassigned',({act,at,keys})=>{
 test('opening an existing quick menu does not stack duplicates',({keys,at})=>{
  keys(1,1,'Blue',7,'Blue',7,'Blue');at('read','quick');keys('Yellow');at('read')
 });
+test('picture settings keep the current word and can hide artwork',({act,state,at,app,keys,layer})=>{
+ act('read:1');keys(7,'Green','Green',4);at('read','settings');eq(state().u.layout,0);
+ for(let i of [1,2,0]){
+  act('layout:'+i);eq(state().u.layout,i);eq(state().cursor,2);
+  assert(layer.innerHTML.includes('miniScene '+['beside','above','textOnly'][i]));
+  eq(app.innerHTML.includes('id="picture"'),i!==2);
+  eq(!!layer.querySelector('img'),i!==2)
+ }
+ keys('Yellow');at('read');eq(state().cursor,2)
+});
+test('pages show the expected picture and Arabic description in both directions',({act,state,at,keys,app})=>{
+ for(let n=1;n<=139;n++){
+  act('read:'+n);keys(5);const s=state();eq(s.page,0);at('read');
+  function check(i){
+   let slot=app.querySelector('#picture');let id=slot.getAttribute('data-scene');eq(id,s.pages[i][0].scene);
+   let img=slot.children[0];eq(img.getAttribute('data-scene'),id);assert(img.src.startsWith('art/'+id+'.jpg'));assert(img.alt)
+  }
+  for(let i=0;i<s.pages.length;i++){if(i)keys('Green');eq(state().page,i);check(i)}
+  for(let i=s.pages.length-2;i>=0;i--){keys('Red');eq(state().page,i);check(i)}
+ }
+});
 let wordsChecked=0;
 test('every chapter both word modes, both directions via green and red',({keys,act,at,state,send,app})=>{
  let {starts}=state();
@@ -163,6 +184,7 @@ test('every chapter both word modes, both directions via green and red',({keys,a
        let s=state();if(s.cursor!==current||s.n!==chapter||s.view!=='read'||s.u.pos[chapter]!==current||s.u.style!==mode-5)throw Error('state mismatch '+chapter+'/'+current);
        if(mode===7&&!(app.innerHTML.includes('id="w'+current+'" aria-pressed="true"')))throw Error('highlight missing '+chapter+'/'+current);
        if(mode===6&&!app.innerHTML.includes(s.flat[current].replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')))throw Error('word missing '+chapter+'/'+current);
+       eq(app.querySelector('#picture').getAttribute('data-scene'),s.pages[s.page][0].scene);
        wordsChecked++;
      }
      visible();
