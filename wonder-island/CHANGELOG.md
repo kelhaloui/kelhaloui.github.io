@@ -1,5 +1,22 @@
 # Wonder Island
 
+## 1.1.0 · 31 December 2026
+
+[Play Wonder Island](https://kelhaloui.github.io/wonder-island/?v=1.1.0) · [Listen to the recordings and download MP3s](https://kelhaloui.github.io/wonder-island/sound/)
+
+- Replaced the game’s spoken audio with 507 recordings generated using Piper. Each language has 101 numbers, 27 maths prompts and 41 story lines.
+- The game plays prerecorded MP3s. No speech models, microphone, sign-in or external speech service are needed on the TV.
+- The listening page includes short counting and star story samples. Select any number, maths prompt or story line to download its own MP3.
+- Progress and remote controls are unchanged.
+
+### Voices
+
+The recordings use [Kareem](https://huggingface.co/rhasspy/piper-voices/tree/main/ar/ar_JO/kareem/medium) for Arabic, [Alan](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_GB/alan/medium) for British English and [Tom](https://huggingface.co/rhasspy/piper-voices/tree/main/fr/fr_FR/tom/medium) for French. This is a non-commercial family game. See the linked voice cards for attribution and terms. The models are not included in the game.
+
+### Verification for 1.1.0
+
+Decoded all 507 MP3 ranges and checked levels. Tested both Web Audio and HTML audio, counting, replay, downloads, simulated TV buttons and saved progress in Chromium. The earliest Arabic number readings were selected by ear. A physical VIDAA TV was not available for testing.
+
 ## 1.0.0 · 30 December 2026
 
 First TV release. [Play Wonder Island](https://kelhaloui.github.io/wonder-island/?v=1.0.0) or press **6** on [My apps](https://kelhaloui.github.io/).

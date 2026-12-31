@@ -70,7 +70,7 @@ function title(){
  '<div class="cast">'+pet(3,'smallbird')+pet(0,'hero')+pet(4,'kitten')+'</div>'+
  '<div class="shines">'+ico('star')+ico('star')+ico('star')+'</div>'+
  footer(btn('0 back',ico('apps')+txt(T('My apps','Mes applis','تطبيقاتي'))+k(0),function(){location.href='../'},'glass')+'<div class="spacer"></div>'+btn('8',ico('chart')+txt(T('Parents','Parents','للأهل'))+k(8),function(){pop('parents')},'glass'))+
- '<div class="version">v1.0.0</div>'
+ '<div class="version">v1.1.0</div>'
 }
 function frame(heading,middle,bottom){return '<section class="center"><h2>'+txt(heading)+'</h2>'+middle+(bottom||'')+'</section>'}
 function cards(title,fn,coop){

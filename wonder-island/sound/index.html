@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#113D55">
+<link rel="icon" href="../art/dragon.png">
+<title>Listen · Wonder Island</title>
+<style>
+@font-face{font-family:Fredoka;src:url(../art/fredoka.ttf)}*{box-sizing:border-box}
+body{margin:0;background:#eef6fb;color:#103653;font:16px/1.45 "Segoe UI",Arial,sans-serif}
+main{margin:24px auto;width:min(94%,910px)}header{background:linear-gradient(95deg,#07314c 5%,#084361eb 36%,#12577d58 69%,transparent),url(../art/island.jpg) center 63%/cover;position:relative;padding:28px 30px;border-radius:25px;color:white;overflow:hidden}
+header img{position:absolute;right:5%;height:95%;top:8%;filter:drop-shadow(0 5px 7px #13274a60)}
+header a{color:#ffdf8a;font-size:14px;font-weight:750;letter-spacing:1.4px;text-decoration:none}
+h1,h2,p{margin:0}h1,h2{font:600 43px/1.12 Fredoka,"Segoe UI",sans-serif;letter-spacing:-.8px}h1{margin-top:9px}h2{font-size:25px}
+header p{margin-top:7px;max-width:69%}button,select,.save{font:inherit;color:inherit;border-radius:14px;cursor:pointer;font-weight:650;border:1px solid #cddde6;background:white;padding:10px 16px}
+button:hover,select:hover,.save:hover{box-shadow:0 4px 14px #12355922}
+:focus-visible{outline:3px solid #148fde;outline-offset:3px}nav,section{margin:16px 0}
+nav,.row,.tools,#tabs{display:flex;gap:11px}nav button{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:12px;text-align:left;font-size:18px;border-radius:18px}
+nav img{height:48px;width:48px;object-fit:contain}nav small{display:block;font-weight:450;font-size:14px;opacity:.85}
+button[aria-pressed=true]{background:#0e3d59;color:white;border-color:#0e3d59}
+section{background:white;border:1px solid #dce7ed;border-radius:22px;box-shadow:0 5px 16px #32577608;padding:24px}
+.row{flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:17px}
+#tabs{gap:5px;padding:4px;background:#eef5f8;border-radius:12px}
+#tabs button{padding:6px 11px;border:0;border-radius:9px;font-size:15px}
+#tabs button[aria-pressed=false]{background:transparent}
+select{width:100%;text-overflow:ellipsis;max-width:100%;font-weight:500}
+#now{background:#eef8f7;display:grid;place-items:center;text-align:center;border-radius:17px;color:#135551;min-height:116px;margin-top:14px;padding:17px;font-size:24px;font-weight:650}
+#now[lang=ar]{font:700 31px/1.65 Tahoma,Arial,sans-serif}
+.tools{flex-wrap:wrap;align-items:center;margin:17px 0 12px}
+#play{background:#087665;color:white;border-color:#087665;min-width:136px}.save{display:inline-flex;align-items:center;color:#126164;text-decoration:none;margin-left:auto}
+.save[aria-disabled=true]{opacity:.45;pointer-events:none}audio{width:100%;height:48px}#state{font-size:14px;color:#4b6376;margin:8px 0 0}
+footer{text-align:center;color:#45647b;font-size:14px;margin-top:15px}a{color:#006e72}
+@media(max-width:650px){main{margin:12px auto}header{padding:20px}h1{font-size:33px}header img{top:auto;height:auto;width:29%;bottom:0}header p{font-size:14px}nav{gap:6px}nav button{flex-direction:column;gap:5px;text-align:center;font-size:15px;padding:10px 2px}nav img{height:39px;width:39px}nav small{font-size:12px}section{padding:16px 12px}#tabs{width:100%;gap:0}#tabs button{flex:1;padding:7px 2px;font-size:13px}.tools{gap:6px}.tools button,.save{padding:9px 12px}#play{min-width:0;flex:1}.save{justify-content:center;font-size:14px}#now{font-size:19px}#now[lang=ar]{font-size:25px}}
+</style></head>
+<body><main>
+<header><a href="../?v=1.1.0">‹ WONDER ISLAND</a><h1>Island voices</h1>
+<p>Play a recording or save it as an MP3.</p><img id="pet" src="../art/dragon.png" alt=""></header>
+<nav id="langs" aria-label="Choose a voice"></nav>
+<section><div class="row"><h2 id="title">Listen to Kareem</h2><div id="tabs" aria-label="Choose a set"></div></div>
+<select id="clips" aria-label="Recording"></select>
+<div id="now" dir="auto" aria-live="polite"></div>
+<div class="tools"><button id="back" aria-label="Previous recording">‹</button><button id="play">▶ Play</button><button id="next" aria-label="Next recording">›</button><a class="save" id="save" download>Save MP3</a></div>
+<audio id="audio" controls preload="metadata" aria-label="Selected recording"></audio>
+<p id="state" role="status">Loading the recordings…</p>
+</section>
+<footer>AI voices from Piper · 507 game recordings · <a href="../?v=1.1.0">Play Wonder Island</a></footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), box=$('clips'), player=$('audio');
+const voices=[['ar','Arabic','Kareem','Jordan','dragon',2],['en','English','Alan','UK','penguin',0],['fr','French','Tom','France','cat',1]];
+const labels={"examples":{"ar":["وَاحِد، اِثْنَان، ثَلَاثَة، أَرْبَعَة، خَمْسَة","ثَلَاثَة","قِصَّةُ النُّجُومِ الثَّلَاثِ"],"en":["One, two, three, four, five","Three","The three stars"],"fr":["Un, deux, trois, quatre, cinq","Trois","Les trois étoiles"]},"maths":{"plus":["plus","Plus","زَائِد"],"minus":["minus","moins","نَاقِص"],"times":["times","fois","فِي"],"divided":["divided by","divisé par","مَقْسُومٌ عَلَى"],"equals":["equals what?","ça fait combien ?","يُسَاوِي كَمْ؟"],"what":["what number","quel nombre","أَيِّ عَدَد"],"is":["equals","égale","يُسَاوِي"],"half":["What is half of","Quelle est la moitié de","مَا نِصْفُ الْعَدَد"],"quarter":["What is one quarter of","Quel est le quart de","مَا رُبْعُ الْعَدَد"],"nest0":["Count the leaves for the nest.","Compte les feuilles pour le nid.","هَيَّا نَعُدُّ أَوْرَاقَ الشَّجَرِ لِلْعُشّ."],"nest1":["How many fireflies light up the nest?","Combien de lucioles éclairent le nid ?","كَمْ يَرَاعَةً تُضِيءُ الْعُشّ؟"],"nest2":["Count the taps on the egg.","Compte les coups sur la coquille.","هَيَّا نَعُدُّ النَّقَرَاتِ عَلَى الْبَيْضَة."],"rescue0":["Three planks and two more. How many in all?","Trois planches et deux de plus. Combien en tout ?","ثَلَاثَةُ أَلْوَاحٍ وَلَوْحَانِ آخَرَان. كَمْ لَوْحًا فِي الْمَجْمُوع؟"],"rescue1":["One of five tracks fades. How many are left?","Une des cinq traces s’efface. Combien en reste-t-il ?","اِخْتَفَى أَثَرٌ وَاحِدٌ مِنْ خَمْسَةِ آثَار. كَمْ أَثَرًا بَقِي؟"],"rescue2":["Two stars and one more. How many light the way?","Deux étoiles et une autre. Combien éclairent le chemin ?","نَجْمَتَانِ وَنَجْمَةٌ أُخْرَى. كَمْ نَجْمَةً تُضِيءُ الطَّرِيق؟"],"count":["How many are there?","Combien y en a-t-il ?","كَمْ عَدَدُهَا؟"],"circles":["How many circles are there?","Combien de cercles y a-t-il ?","كَمْ دَائِرَةً تَرَى؟"],"squares":["How many squares are there?","Combien de carrés y a-t-il ?","كَمْ مُرَبَّعًا تَرَى؟"],"triangles":["How many triangles are there?","Combien de triangles y a-t-il ?","كَمْ مُثَلَّثًا تَرَى؟"],"bigger":["Which number is bigger?","Quel nombre est le plus grand ?","مَا الْعَدَدُ الْأَكْبَر؟"],"smaller":["Which number is smaller?","Quel nombre est le plus petit ?","مَا الْعَدَدُ الْأَصْغَر؟"],"next":["Which number comes next?","Quel nombre vient ensuite ?","مَا الْعَدَدُ التَّالِي؟"],"missing":["Which number is missing?","Quel nombre manque ?","مَا الْعَدَدُ النَّاقِص؟"],"blue":["How many are blue?","Combien sont bleus ?","كَمْ عَدَدُ الْأَشْكَالِ الزَّرْقَاء؟"],"red":["How many are red?","Combien sont rouges ?","كَمْ عَدَدُ الْأَشْكَالِ الْحَمْرَاء؟"],"shorter":["Which row is shorter?","Quelle rangée est la plus courte ?","أَيُّ الصَّفَّيْنِ أَقْصَر؟"],"longer":["Which row is longer?","Quelle rangée est la plus longue ?","أَيُّ الصَّفَّيْنِ أَطْوَل؟"]},"stories":[["Can we make a cosy nest? Three little games will help this egg hatch.","Préparons un nid douillet. Trois petits jeux aideront cet œuf à éclore.","لنبنِ عشًّا دافئًا. ستساعدنا ثلاث ألعاب على فقس البيضة."],["A little flag is waving across the water. Let’s build a bridge to reach our friend!","Un drapeau bouge sur l’autre rive. Construisons un pont pour sauver notre ami !","علم صغير يلوّح لنا من بعيد. لنبنِ جسرًا لننقذ صديقنا!"],["Your egg hatched!","Ton œuf a éclos !","فقست البيضة!"],["You saved a little friend!","Tu as sauvé un petit ami !","أنقذت صديقًا صغيرًا!"],["Your little friend can stand!","Ton ami tient debout !","صديقك الصغير يستطيع الوقوف!"],["Look! Your friend is following you.","Regarde ! Ton ami te suit.","انظر! صديقك يتبعك."],["Your friend found a path to a secret map!","Ton ami a trouvé un chemin vers une carte secrète !","اكتشف صديقك طريقًا إلى خريطة سرّية!"],["The bridge is ready! A little flag waves on the other side.","Le pont est prêt ! Un petit drapeau flotte de l’autre côté.","الجسر جاهز! يرفرف علم صغير على الضفة الأخرى."],["The tracks lead to a cave. Something moves in the dark.","Les traces mènent à une grotte. Quelque chose bouge dans le noir.","تقودنا الآثار إلى كهف. شيء ما يتحرّك في الظلام."],["The stars light up the cave. Who’s waiting inside?","Les étoiles éclairent la grotte. Qui nous attend ?","أضاءت النجوم الكهف. من ينتظرنا في الداخل؟"],["A tiny sneeze. Did you see that puff of smoke?","Un petit éternuement. Tu as vu la fumée ?","عطسة صغيرة! هل رأيت الدخان؟"],["A little stomp! Can you stomp too?","Un petit boum ! Tape du pied aussi !","صوت قدم صغيرة! هل تدقّ الأرض بقدمك؟"],["A little chime. A rainbow appears!","Un tintement. Un arc-en-ciel apparaît !","رنين خفيف! ظهر قوس قزح!"],["Squeak, squeak! The egg feels cold.","Cui-cui ! La coquille est froide.","صوصو! القشرة باردة."],["Listen. Is the egg purring?","Écoute. Est-ce que cet œuf ronronne ?","اسمع! هل هذا صوت خرخرة؟"],["Three little claws have scratched the shell.","Trois petites griffes ont rayé la coquille.","ثلاثة مخالب صغيرة خدشت القشرة."],["A long tail is tapping inside!","Une longue queue tape à l’intérieur !","ذيل طويل يقرع القشرة من الداخل!"],["A shiny horn is peeking out!","Une corne brillante apparaît !","قرن لامع يطلّ من البيضة!"],["A little orange beak pokes through!","Un petit bec orange apparaît !","منقار برتقالي صغير يطلّ من البيضة!"],["A furry paw is reaching out!","Une patte toute douce dépasse !","مخلب ناعم يطلّ من البيضة!"],["Two wings stretch out. Who is it?","Deux ailes se déplient. Qui est-ce ?","جناحان ينفتحان. من يا ترى؟"],["Little green spikes! Who is it?","Des pointes vertes ! Qui est-ce ?","أشواك خضراء صغيرة! من يا ترى؟"],["A rainbow mane! Who is it?","Une crinière arc-en-ciel ! Qui est-ce ?","شعر بألوان الطيف! من يا ترى؟"],["Black and white feathers! Who is it?","Des plumes noires et blanches ! Qui est-ce ?","ريش أبيض وأسود! من يا ترى؟"],["Whiskers and a tiny meow! Who is it?","Des moustaches et un miaou ! Qui est-ce ?","شوارب ومواء خافت! من يا ترى؟"],["A glowing star lies beside our nest. Who left it?","Une étoile brille près du nid. Qui l’a laissée ?","نجمة تلمع قرب العش. من تركها؟"],["Two more stars lead to a bush. Achoo!","Deux étoiles nous guident vers un buisson. Atchoum !","نجمتان تقوداننا إلى شجيرة. من عطس؟"],["A little dragon is drawing your friend in stars!","Un petit dragon dessine ton ami avec des étoiles !","تنين صغير يرسم صديقك بالنجوم!"],["We waved at the empty lighthouse. It blinked back!","On a salué le phare désert. Il a clignoté en retour !","لوّحنا للمنارة الخالية فردّت علينا بومضة!"],["The light points to a bottle. There’s a map inside.","La lumière montre une bouteille. Elle contient une carte.","يشير الضوء إلى زجاجة بداخلها خريطة."],["The map leads to a hidden door. Someone is tapping!","La carte mène à une porte secrète. Quelqu’un frappe !","تقود الخريطة إلى باب خفيّ. هناك من يطرق الباب!"],["A penguin fixed the light but got stuck. You found the way out!","Un manchot a réparé le phare. Tu lui as montré la sortie !","أصلح البطريق المنارة وعلق فيها. ساعدته على الخروج!"],["A pink hoofprint! Why are the flowers turning grey?","Une empreinte rose ! Pourquoi les fleurs deviennent-elles grises ?","أثر حافر وردي! لماذا تفقد الأزهار ألوانها؟"],["Drops of colour lead to a sleeping cloud.","Des gouttes de couleur mènent à un nuage endormi.","قطرات ملوّنة تقودنا إلى سحابة نائمة."],["A unicorn tickles the cloud. Rainbow rain paints every flower!","Une licorne chatouille le nuage. La pluie colore les fleurs !","يدغدغ وحيد القرن السحابة فتمطر ألوانًا على الزهور!"],["Boom, boom. The ground shakes under our feet.","Boum, boum. Le sol tremble sous nos pieds.","دُم دُم! الأرض تهتزّ تحت أقدامنا."],["A row of shells jumps each time we hear the sound.","Une rangée de coquillages saute à chaque bruit.","تقفز الأصداف كلّما سمعنا الصوت."],["A dinosaur is learning to dance. Stomp with your new friend!","Un dinosaure apprend à danser. Tape du pied avec lui !","ديناصور يتعلّم الرقص. حرّك قدميك معه!"],["The moon has vanished from the pond. Where is it?","La lune a disparu de l’étang. Où est-elle ?","اختفى القمر من البركة. أين هو؟"],["A little tail sweeps the water. The stars wobble too!","Une queue frôle l’eau. Les étoiles dansent aussi !","ذيل صغير يلامس الماء فتهتزّ النجوم أيضًا!"],["A kitten stops splashing. Look, the moon is back!","Le chaton cesse de patauger. Regarde, la lune est revenue !","توقفت القطة عن اللعب بالماء. انظر، عاد القمر!"]]};
+const groups=['Samples','Numbers','Maths','Stories'];
+let lang=0,group=0,run=0,src='',index,active=false;
+const cache=new Map();
+function toggle(el,n){Array.from($(el).children).forEach((c,i)=>c.setAttribute('aria-pressed',String(i===n)))}
+function chooseVoice(i){lang=i;let v=voices[i];$('pet').src='../art/'+v[4]+'.png';$('title').textContent='Listen to '+v[2];toggle('langs',i);list(box.value)}
+function list(prev){
+ const [lg,,,,,pos]=voices[lang];toggle('tabs',group);box.replaceChildren();
+ let entries=group===0?['count','3','stars']:group===1?Array.from({length:101},(_,i)=>String(i)):group===2?Object.keys(labels.maths):labels.stories.map((_,i)=>'t'+i);
+ for(const [i,key] of entries.entries()){
+  let title;
+  if(group===0)title=labels.examples[lg][i];
+  else if(group===1)title=lg==='ar'&&key==='3'?'3 · ثَلَاثَة':key;
+  else if(group===2)title=labels.maths[key][pos];
+  else title=labels.stories[i][pos];
+  let opt=new Option(title,key);opt.dir='auto';box.add(opt)
+ }
+ if(entries.includes(prev))box.value=prev;loadClip(false)
+}
+function bytes(path){
+ if(!cache.has(path))cache.set(path,fetch(path+'?v=1.1.0').then(r=>{if(!r.ok)throw Error();return r.arrayBuffer()}).catch(e=>{cache.delete(path);throw e}));
+ return cache.get(path)
+}
+async function loadClip(listen){
+ const token=++run, [lg,,name]=voices[lang],key=box.value;
+ active=false;player.pause();player.removeAttribute('src');player.load();
+ if(src)URL.revokeObjectURL(src);src='';
+ $('save').removeAttribute('href');$('save').setAttribute('aria-disabled','true');
+ $('now').lang=lg;$('now').textContent=box.selectedOptions[0].text;
+ $('state').textContent='Loading…';
+ try{
+  let buf;
+  if(group===0)buf=await bytes('piper/'+lg+'-'+key+'.mp3');
+  else{
+   if(!index){let res=await bytes('piper/index.json');index=JSON.parse(new TextDecoder().decode(res))}
+   const [file,offset,length]=index[lg][key];let all=await bytes('piper/'+lg+file+'.mp3');
+   if(offset+length>all.byteLength)throw Error();
+   buf=all.slice(offset,offset+length)
+  }
+  if(token!==run)return;
+  src=URL.createObjectURL(new Blob([buf],{type:'audio/mpeg'}));
+  player.src=src;$('save').href=src;$('save').download='Wonder-Island-'+name+'-'+key+'.mp3';
+  $('save').setAttribute('aria-disabled','false');active=true;
+  $('state').textContent=name+' · '+(box.selectedIndex+1)+' of '+box.length+' · '+Math.round(buf.byteLength/1024)+' KB';
+  if(listen)play()
+ }catch(e){if(token===run)$('state').textContent='Could not load this recording. Check your connection and press Play to retry.'}
+}
+function play(){if(!active)return loadClip(true);player.currentTime=0;player.play().catch(()=>{$('state').textContent='Press Play on the audio bar below.'})}
+function step(k){box.selectedIndex=(box.selectedIndex+k+box.length)%box.length;loadClip(true)}
+voices.forEach(([lg,label,name,place,pic],i)=>{let b=document.createElement('button');b.innerHTML='<img alt="" src="../art/'+pic+'.png"><span>'+label+'<small>'+name+' · '+place+'</small></span>';b.onclick=()=>chooseVoice(i);$('langs').append(b)});
+groups.forEach((name,i)=>{let b=document.createElement('button');b.textContent=name;b.onclick=()=>{group=i;list()};$('tabs').append(b)});
+box.onchange=()=>loadClip(true);$('back').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('play').onclick=play;
+chooseVoice(0);
+</script></body></html>
+
