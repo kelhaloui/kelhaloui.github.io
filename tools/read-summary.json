@@ -1,14 +1,14 @@
 {
   "files": {
-    "read/CHANGELOG.md": "a145da0923ceea109803548263a0840c7ea55d0b",
-    "read/README.md": "da2b0d1988008a4c169d3ec26af5f06c30a5d83c",
+    "read/CHANGELOG.md": "1d275dd638dfe1719f7e5dba4ab20e864d226496",
+    "read/README.md": "aac09b93aaa51c0890602e02283e0a89690c71dc",
     "read/audio/edge.js": "940d6835e913c78c160b0797458fe415a2fe35d4",
-    "read/index.html": "041a8a99fd7dcabef489e6c67a112463993b87e5",
-    "read/reader.js": "f3147532e66937515eb6738e166034801d9a6b4c",
+    "read/index.html": "16515512e15838b0576eafbc3a43a2c80e6b0582",
+    "read/reader.js": "efccd40112d0fd46a3bac484a408b52b50dbeb5f",
     "read/style.css": "218b035947395be288ec6f2398209837fc5b6ab4",
-    "read/sw.js": "39f2cc339b8a492ecd82fe2c78a96b21fd06a8d0",
-    "read/tools/verify.cjs": "1dd5ab42f585beeb89562d6256ebf20aee7abc8a",
-    "read/version.js": "4c505fabb608045af384db66a6959e7d55a9110a"
+    "read/sw.js": "a00b1a65bec58829298051e0f4b87f99aeb9a85f",
+    "read/tools/verify.cjs": "b0f2a07c680dd78b00c10c9907a78f73db37f149",
+    "read/version.js": "dcd0ca7f4dc536d1498ee6f989d26f8dd93979c3"
   },
   "trees": {
     "read/audio/edge": "983e0f88811e85457b8debe8f1674fc28ca3d90d"
