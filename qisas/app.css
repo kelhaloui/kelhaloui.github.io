@@ -488,3 +488,19 @@ body.readerKeys{padding-bottom:var(--strip)}
 .reader .readhead .modes{flex:none}
 .reader .chapter-id h1{overflow-wrap:anywhere}
 @media(max-width:520px){.lessons .lesson{gap:9px}.lessons .lessonTitle{min-width:0}.lessons .lesson .thumb{width:67px;height:67px}.reader .modes button{padding:5px 4px}}
+
+#voiceTools{display:inline-flex;align-items:center;gap:6px}
+#narrate[aria-pressed=true]{background:#ffe29a;color:#12385a;border-color:#ffe29a}
+.speaking.word,.speaking.singleWord{background:#fce7ab;color:#132e43;box-shadow:inset 0 -3px 0 #cc8429;border-radius:.16em}
+.voiceNote{font-size:.86em;line-height:1.55;margin:.5em 0}
+@media(max-width:670px){
+ .navbar:has(#voiceTools) h2{display:none}
+ .mini .cluster:has(#voiceTools) .tvhelp{display:none}
+ #voiceTools{gap:4px}
+}
+@media(max-width:435px){
+ .mini .navbar h2,.mini .tvhelp{display:none}
+ .mini .navbar .round,.mini .navbar .profile{width:34px;height:34px;min-height:34px;min-width:34px}
+ .mini .navbar .round svg{width:21px;height:21px}
+ .mini .navbar .cluster{gap:4px}
+}
