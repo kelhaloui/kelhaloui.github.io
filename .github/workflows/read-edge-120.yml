@@ -13,9 +13,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Collect the validated recordings
         run: |
-          git fetch --no-tags --depth=1 origin 95475055d6702b25f1cd61172b35c27ce03fd4da 4d72569500c1fd0acfaa378a700af398e2d9c01e a3cdecb4cb86fd08f41f19b66116cdf5e4dbefd3
+          git fetch --no-tags --depth=1 origin 95475055d6702b25f1cd61172b35c27ce03fd4da 4d72569500c1fd0acfaa378a700af398e2d9c01e f5ef379a08c5fa859a4258733e77dcaa22eade83
           git restore --source=4d72569500c1fd0acfaa378a700af398e2d9c01e --worktree -- tools/guides/
-          git restore --source=a3cdecb4cb86fd08f41f19b66116cdf5e4dbefd3 --worktree -- tools/stressed/
+          git restore --source=f5ef379a08c5fa859a4258733e77dcaa22eade83 --worktree -- tools/stressed/
           python tools/reader/package.py
       - name: Check all cards
         run: |

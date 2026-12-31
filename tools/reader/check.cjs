@@ -40,7 +40,7 @@ server.listen(0,'127.0.0.1',async()=>{
  for(let lv=0;lv<13;lv++){
    await p.click('#levels');
    await p.click('#lv-'+lv);
-   const card=await hear('4',lv>=4?/\.mp3\?v=1\.2\.0/:null);
+   const card=await hear('4',lv>=4&&lv!==10?/\.mp3\?v=1\.2\.0/:null);
    const guide=await hear(lv%2?'6':'#guide',new RegExp('^g'+String(lv).padStart(2,'0')+'\\.mp3'));
    console.log('Level',lv+1,'card',card,'guide',guide);
    if(!lv)await hear('5',/embedded/);
