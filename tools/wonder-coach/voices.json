@@ -1,0 +1,167 @@
+[
+  {
+    "lg": "ar",
+    "v": "ar_JO-kareem-medium",
+    "n": "Kareem",
+    "rate": 22050,
+    "scales": [
+      0.5,
+      1,
+      0.333
+    ],
+    "model": "https://huggingface.co/rhasspy/piper-voices/resolve/main/ar/ar_JO/kareem/medium/ar_JO-kareem-medium.onnx",
+    "three": [
+      1,
+      0,
+      126,
+      0,
+      14,
+      0,
+      24,
+      0,
+      120,
+      0,
+      14,
+      0,
+      122,
+      0,
+      126,
+      0,
+      14,
+      0,
+      10,
+      0,
+      2
+    ],
+    "track": {
+      "3": "θalˈaːθa."
+    },
+    "words": {
+      "yes": "ʔaħsˈanta! wadʒˈadta ldʒawˈaːb!",
+      "again": "ħaːwˈalta min dʒadˈiːdin wanadʒˈaħta!",
+      "total": "rˈaːʔiʕ! wadʒˈadta lmadʒmˈuːʕ!",
+      "left": "ʔaħsˈanta! hˈaːðaː maː bˈaqija!",
+      "share": "rˈaːʔiʕ! ʔalħˈisˤasˤu mutasaːwˈija!",
+      "found": "wadʒˈadta lʕˈadada nːˈaːqisˤ!",
+      "counted": "ʔaħsˈanta lʕˈadː!",
+      "together": "hˈajːa nataħˈaqːaq mˈaʕan!",
+      "look": "linˈanðˤur mˈarːatan ʔˈuχraː.",
+      "start": "ʔibdˈaʔ min",
+      "add": "ʕˈudːa ʔila lʔamˈaːmi wˈaːħidan wˈaːħidaː.",
+      "sub": "ʕˈudːa ʔila lχˈalfi wˈaːħidan wˈaːħidaː.",
+      "zero": "lˈaː natˤrˈaħu ʃˈajʔaː. jˈabqa lʕˈadadu kamˈaː hˈuwa.",
+      "missing": "ʕˈudːa lχutˤuwˈaːti bˈajna lʕadadˈajn.",
+      "tens": "ʕˈudːa lʕaʃarˈaːti θˈumːa lʔaːħˈaːd.",
+      "multiply": "ʔˈadˤif madʒmˈuːʕatan fiː kˈulːi mˈarːa.",
+      "divide": "wazːˈiʕ bitːasˈaːwiː. ʕˈudːa madʒmˈuːʕatan wˈaːħida.",
+      "try": "ħˈaːna dˈawruka!",
+      "got": "ʔaħsˈanta!"
+    }
+  },
+  {
+    "lg": "en",
+    "v": "en_GB-alan-medium",
+    "n": "Alan",
+    "rate": 22050,
+    "scales": [
+      0.5,
+      1,
+      0.333
+    ],
+    "model": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/alan/medium/en_GB-alan-medium.onnx",
+    "three": [
+      1,
+      0,
+      126,
+      0,
+      88,
+      0,
+      120,
+      0,
+      21,
+      0,
+      122,
+      0,
+      10,
+      0,
+      2
+    ],
+    "track": {
+      "3": "θɹˈiː."
+    },
+    "words": {
+      "yes": "jˈɛs! juː fˈaʊnd ɪt!",
+      "again": "juː tɹˈaɪd əɡˈɛn ən ɡˈɒt ɪt!",
+      "total": "jˈɛs! juː fˈaʊnd ðə tˈəʊtəl!",
+      "left": "jˈɛs! ðæts hˌaʊ mˈɛni ɑː lˈɛft!",
+      "share": "jˈɛs! ˈiːkwəl ʃˈeəz!",
+      "found": "juː fˈaʊnd ðə mˈɪsɪŋ nˈʌmbə!",
+      "counted": "ɡɹˈeɪt kˈaʊntɪŋ!",
+      "together": "lɛts tʃˈɛk təɡˈɛðə!",
+      "look": "lɛts tˈeɪk ənˈʌðə lˈʊk.",
+      "start": "stˈɑːt æt",
+      "add": "kˈaʊnt ˈɒn, wˈʌn ət ə tˈaɪm.",
+      "sub": "kˈaʊnt bˈæk, wˈʌn ət ə tˈaɪm.",
+      "zero": "tˈeɪk nˈʌθɪŋ əwˈeɪ. ðə nˈʌmbə stˈeɪz ðə sˈeɪm.",
+      "missing": "kˈaʊnt ðə stˈɛps bɪtwˈiːn ðə nˈʌmbəz.",
+      "tens": "kˈaʊnt ðə tˈɛnz, ðɛn ðə wˈʌnz.",
+      "multiply": "ˈæd wˈʌn ɡɹˈuːp ət ə tˈaɪm.",
+      "divide": "ʃˈeə ˈiːkwəli. kˈaʊnt wˈʌn ɡɹˈuːp.",
+      "try": "jɔː tˈɜːn!",
+      "got": "juː dˈɪd ɪt!"
+    }
+  },
+  {
+    "lg": "fr",
+    "v": "fr_FR-tom-medium",
+    "n": "Tom",
+    "rate": 44100,
+    "scales": [
+      0.667,
+      1,
+      0.8
+    ],
+    "model": "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/tom/medium/fr_FR-tom-medium.onnx",
+    "three": [
+      1,
+      0,
+      32,
+      0,
+      94,
+      0,
+      35,
+      0,
+      120,
+      0,
+      14,
+      0,
+      10,
+      0,
+      2
+    ],
+    "track": {
+      "3": "tʁwˈa."
+    },
+    "words": {
+      "yes": "bʁavˈo! ty a tʁuvˈe!",
+      "again": "ty a ʁeesɛjˈe e ty a ʁeysˈi!",
+      "total": "bʁavˈo! ty a tʁuvˈe lə totˈal!",
+      "left": "bʁavˈo! sɛ sə ki ʁˈɛst!",
+      "share": "bʁavˈo! le pˈaʁ sɔ̃t eɡˈal!",
+      "found": "ty a tʁuvˈe lə nˈɔ̃bʁ mɑ̃kˈɑ̃!",
+      "counted": "bʁavˈo! ty a bjˈɛ̃ kɔ̃tˈe!",
+      "together": "veʁifjˈɔ̃ ɑ̃sˈɑ̃bl!",
+      "look": "ʁəɡaʁdˈɔ̃ ɑ̃kˈɔʁ.",
+      "start": "pˈaʁ də",
+      "add": "avˈɑ̃s də œ̃ ɑ̃ œ̃.",
+      "sub": "ʁəkˈyl də œ̃ ɑ̃ œ̃.",
+      "zero": "ɔ̃ nə ʁətˈiʁ ʁjˈɛ̃. lə nˈɔ̃bʁ ʁɛst lə mˈɛm.",
+      "missing": "kˈɔ̃t le pˈa ɑ̃tʁ le dˈø nˈɔ̃bʁ.",
+      "tens": "kˈɔ̃t le dizˈɛn, pɥi lez ynitˈe.",
+      "multiply": "aʒˈut œ̃ ɡʁˈup a la fwˈa.",
+      "divide": "paʁtˈaʒ ɑ̃ pˈaʁ eɡˈal. kˈɔ̃t yn pˈaʁ.",
+      "try": "a twˈa də ʒwˈe!",
+      "got": "ty a ʁeysˈi!"
+    }
+  }
+]
