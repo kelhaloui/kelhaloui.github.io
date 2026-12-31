@@ -291,3 +291,11 @@ button.current-letter{border:0;background:transparent;padding:0 .3em;min-height:
  .current-letter .listen-name{display:none}
  button.current-letter{padding:0}
 }
+
+/* The guide must fit between the two progress shortcuts on a portrait screen. */
+#guide{font-weight:750;white-space:nowrap}
+#guide bdi{font-weight:850}
+@media(max-width:680px),(max-aspect-ratio:1/1){
+ #guide span{display:none}
+ .marks #guide{gap:.2em;padding:.3em}
+}
