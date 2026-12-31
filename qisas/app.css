@@ -385,7 +385,7 @@ html{scroll-padding-bottom:calc(var(--strip) + 16px)}
  .cover .navbar{min-height:45px}.mini .navbar{min-height:56px}
 }
 
-@font-face{font-family:Mushaf;src:url("AmiriQuran-Regular.ttf") format("truetype");font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:Mushaf;src:url("KFGQPCHafs.ttf") format("truetype");font-style:normal;font-weight:400;font-display:block}
 .pageText .sentence{width:100%;text-wrap:balance;overflow-wrap:normal}
 .pageText .word{white-space:nowrap}
 .pageText .linked{white-space:nowrap}

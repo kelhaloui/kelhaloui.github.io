@@ -10,7 +10,7 @@ Press a colour or number, point at a tile and press OK, or tap the tile. The TV 
 | Green | 2 | [The Star Journey](https://kelhaloui.github.io/quran/) |
 | Yellow | 3 | [Aerial TV](https://kelhaloui.github.io/aerial-tv/?v=1.3.1) · [v1.3.1 source](https://github.com/kelhaloui/aerial-tv/tree/4f9d4a61d8e046eeb74358aa60f83e2b499c5bbb) |
 | Blue | 4 | [I Read Arabic](https://kelhaloui.github.io/read/) |
-| Fifth tile | 5 | [قصص النبيين](https://kelhaloui.github.io/qisas/?v=1.3.0) · [v1.3.0](qisas/CHANGELOG.md) |
+| Fifth tile | 5 | [قصص النبيين](https://kelhaloui.github.io/qisas/?v=1.4.0) · [v1.4.0](qisas/CHANGELOG.md) |
 | Sixth tile | 6 | [Wonder Island](https://kelhaloui.github.io/wonder-island/?v=1.1.1) · [v1.1.1](wonder-island/CHANGELOG.md) |
 | Check remote | 7 | Test the four colour buttons |
 
