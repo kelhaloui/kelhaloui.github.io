@@ -2,7 +2,7 @@
 // requested words. The final MP3 frames are reserved for the quiz question.
 (function(root){
 'use strict';
-var version='1.5.0',ctx=null,node=null,tag=null,url='',request=null,cache=null;
+var version='1.5.1',ctx=null,node=null,tag=null,url='',request=null,cache=null;
 var token=0,timer=0,lit=null,active=false,callback=null;
 function mark(i){
  var next=i<0?null:document.getElementById('w'+i);

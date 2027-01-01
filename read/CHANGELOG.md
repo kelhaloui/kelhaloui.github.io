@@ -1,5 +1,11 @@
 # Read release history
 
+## 1.3.1 · 1 January 2027
+
+- Omar now reads all 1,444 Arabic prompts, including 197 embedded letter sounds and names, as well as all 13 exercise guides.
+- Short vowels use a pause before an example word. Each clip includes silence before and after the speech to help TV playback.
+- Refreshed the offline cache and retained saved readers, settings and progress.
+
 ## 1.3.0 · 31 December 2026
 
 - Added 1,247 Arabic Edge TTS MP3s for card examples, later levels, reading tips and 13 exercise guides. Preserved 197 existing letter and vowel clips.
