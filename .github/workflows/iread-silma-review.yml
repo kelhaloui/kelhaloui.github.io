@@ -1,0 +1,73 @@
+name: I Read Arabic - SILMA v1 pronunciation preview
+on:
+  push:
+    branches: ['test/iread-edge-harakat-20270101']
+    paths: ['.github/workflows/iread-silma-review.yml']
+permissions: {}
+jobs:
+  samples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    env:
+      HF_HUB_DISABLE_XET: '1'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DOWNLOAD_TIMEOUT: '100'
+      MPLBACKEND: Agg
+      OMP_NUM_THREADS: '3'
+      MKL_NUM_THREADS: '3'
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install open-source SILMA inference on CPU
+        run: |
+          set -eu
+          python -m pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -q --no-deps silma-tts==1.0.5
+          python -m pip install -q 'numpy==1.26.4' 'huggingface-hub>=0.27,<1' tqdm soundfile hydra-core matplotlib scipy 'transformers==4.48.3' 'vocos==0.1.0' 'ema-pytorch>=0.5.2' librosa pydub torchdiffeq safetensors 'x-transformers==1.44.8' cached_path 'setuptools<81' click tomli unidecode
+          # All examples are written with explicit vowels. Skip the optional
+          # NeMo number normalizer, Whisper ASR, and automatic vowel insertion.
+          python - <<'PY'
+          from importlib.util import find_spec
+          from pathlib import Path
+          mod = Path(find_spec("silma_tts").origin).parent / "infer/utils_infer.py"
+          src = mod.read_text()
+          mod.write_text("\n".join(line for line in src.splitlines() if not line.startswith(("from nemo_text_processing.", "from catt_tashkeel ", "from transformers import pipeline"))) + "\n")
+          PY
+      - name: Read short practice phrases with the official SILMA v1 reference
+        run: |
+          set -eu
+          curl -fLsS --retry 3 -o silma-voice.wav https://raw.githubusercontent.com/SILMA-AI/silma-tts/main/src/silma_tts/infer/ref_audio_samples/silma-ref-voice-commercial.wav
+          python -u - <<'PY'
+          import hashlib, base64, pathlib, os
+          import soundfile as sf
+          import numpy as np
+          import torch
+          from silma_tts.api import SilmaTTS
+          print("Reference", sf.info("silma-voice.wav"))
+          torch.set_num_threads(3)
+          model=SilmaTTS(device="cpu",enable_normalizer=False,force_tashkeel=False)
+          ref="ويدقق النظر في القرآن الكريم وسائر الكتب السماوية ويتبع مسالك الرسل العظام عليهم الصلاة والسلام."
+          clips=[
+            ("harakat","جَ، جِ، جُ. جَمَلٌ، جِسْرٌ، جُبْنٌ. رَدِّدْ مَعِي.",0.85),
+            ("words","جَمَلٌ، جَنَّةٌ، مَسْجِدٌ. ثَلَاثَةٌ، ثَعْلَبٌ، ظِلٌّ، ضِفْدَعٌ.",0.92),
+            ("story","خَرَجَ جَادٌ إِلَى الْحَدِيقَةِ. فَرَأَى ثَلَاثَةَ عَصَافِيرَ فَوْقَ الشَّجَرَةِ.",1.0),
+            ("slow","خَرَجَ جَادٌ إِلَى الْحَدِيقَةِ. فَرَأَى ثَلَاثَةَ عَصَافِيرَ فَوْقَ الشَّجَرَةِ.",0.82),
+            ("count","هَيَّا نَعُدُّ مَعًا. وَاحِدٌ، اِثْنَانِ، ثَلَاثَةٌ. أَحْسَنْتَ يَا صَدِيقِي.",0.9),
+          ]
+          for key,phrase,speed in clips:
+              x,rate,_=model.infer(ref_file="silma-voice.wav",ref_text=ref,gen_text=phrase,seed=42,speed=speed,force_tashkeel=False,normalize_numbers=False)
+              x=np.asarray(x,dtype=np.float32).reshape(-1)
+              assert rate==24000 and len(x)>rate and np.isfinite(x).all() and np.std(x)>0.002
+              x=np.pad(x*min(1.0,0.94/np.max(np.abs(x))),(2400,10800))
+              path=pathlib.Path(key+".mp3")
+              sf.write(path,x,rate,format="MP3",bitrate_mode="CONSTANT",compression_level=0.55)
+              test,_=sf.read(path)
+              assert np.std(test)>0.002
+              b=path.read_bytes()
+              print("CLIP",key,len(b),hashlib.sha256(b).hexdigest())
+              encoded=base64.b64encode(b).decode()
+              for offset in range(0,len(encoded),4200):
+                  print("MP3",key,offset,encoded[offset:offset+4200])
+          print("RESULT",len(clips))
+          PY
