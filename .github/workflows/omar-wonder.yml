@@ -1,0 +1,280 @@
+name: Omar - Wonder Island Arabic prompts and sample recordings
+on:
+  push:
+    branches: ['test/omar-arabic-audio-20270101']
+    paths: ['.github/workflows/omar-wonder.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - name: Read current Arabic prompts
+        uses: actions/checkout@v4
+        with:
+          ref: 80e2a358506f94ba67547071accad0f95bf70074
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /wonder-island/voice.js
+            /wonder-island/questions.js
+            /wonder-island/coach.js
+            /wonder-island/index.html
+            /wonder-island/sound/index.html
+            /wonder-island/sound/edge/index.json
+          persist-credentials: false
+      - name: Set up the generator
+        run: python3 -m pip install --disable-pip-version-check edge-tts==7.4.3 mutagen numpy soundfile
+      - name: Generate Arabic only and validate every byte range
+        run: |
+          cat > prepare.py <<'PY'
+          """Build an Arabic-only asset overlay from the current Wonder Island checkout."""
+          import argparse
+          import asyncio
+          from collections import defaultdict
+          import hashlib
+          import io
+          import json
+          from pathlib import Path
+          import random
+          import re
+          
+          SRC = Path("wonder-island")
+          DEST = Path("delivery/wonder-island")
+          CACHE = Path(".omar-cache/wonder-island")
+          VOICE = "ar-LY-OmarNeural"
+          # Original two-part demo in tools/edge/text.json on build/wonder-edge-130.
+          STARS = [
+              "فِي السَّمَاءِ نَجْمَتَانِ. وَهَا هِيَ نَجْمَةٌ أُخْرَى! كَمْ نَجْمَةً نَرَى الْآنَ؟",
+              "هَيَّا نَعُدُّ مَعًا. وَاحِدْ. اِثْنَانْ. ثَلَاثَة! مُمْتَاز!",
+          ]
+          FILES = ["voice.js", "questions.js", "coach.js", "index.html", "sound/index.html", "sound/edge/index.json"]
+          
+          
+          def require(ok, message):
+              if not ok:
+                  raise ValueError(message)
+          
+          
+          def encode(obj):
+              return json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+          
+          
+          def digest(data):
+              return hashlib.sha256(data).hexdigest()
+          
+          
+          def after(src, marker, new=None):
+              """Extract/replace a JSON literal, leaving surrounding JavaScript unchanged."""
+              start = src.index(marker) + len(marker)
+              obj, length = json.JSONDecoder().raw_decode(src[start:])
+              return obj if new is None else src[:start] + encode(new) + src[start + length:]
+          
+          
+          def tables(src):
+              idx = after(src["voice.js"], "var index=")
+              require(idx == json.loads(src["sound/edge/index.json"]), "Game and download indices disagree")
+              return {
+                  "main": idx,
+                  "question": after(src["questions.js"], ",offsets:"),
+                  "coach": after(src["coach.js"], "var offsets="),
+              }
+          
+          
+          def inventory(src):
+              offsets = tables(src)
+              nums = after(src["sound/index.html"], "const arabicNumbers=")
+              names = after(src["voice.js"], "var names=")
+              lines = after(src["voice.js"], "var lines=")
+              labels = after(src["sound/index.html"], "const labels=")
+              q = after(src["questions.js"], "window.Questions={labels:")
+              coach = after(src["coach.js"], "var labels=")
+              require([len(a) for a in (nums, names, lines, q, coach)] == [101, 27, 41, 43, 19], "Unexpected app inventory")
+              require(all(labels["maths"][k][2] == v[2] for k, v in names.items()), "Maths text mismatch")
+              require(lines == labels["stories"], "Story text mismatch")
+              dialogs = {
+                  "main": {**{str(i): t for i, t in enumerate(nums)},
+                           **{k: v[2] for k, v in names.items()},
+                           **{"t" + str(i): row[2] for i, row in enumerate(lines)}},
+                  "question": {k: v[2] for k, v in q.items()},
+                  "coach": {k: v[2] for k, v in coach.items()},
+              }
+              prompts = {}
+              for group, texts in dialogs.items():
+                  require(texts.keys() == offsets[group]["ar"].keys(), "Missing indexed prompt: " + group)
+                  for key, text in texts.items():
+                      # Keep the selected speaker's normal pitch. Give children time to count.
+                      rate = "-8%"
+                      if group == "main":
+                          if key.isdigit():
+                              rate = "-15%"
+                          elif key in names:
+                              rate = "-12%"
+                      elif group == "coach":
+                          rate = "+1%" if key in "yes again total left share found counted got try".split() else "-10%"
+                      prompts[group + "/" + key] = {"text": text, "rate": rate}
+              for i, text in enumerate(STARS):
+                  prompts["demo/" + str(i)] = {"text": text, "rate": "-8%"}
+              require(len(prompts) == 233 and len({x["text"] for x in prompts.values()}) == 233, "Unexpected prompt count")
+              require(all(re.search(r"[\u0621-\u064a]", x["text"]) for x in prompts.values()), "Missing Arabic text")
+              return prompts
+          
+          
+          def inspect(raw):
+              import numpy as np
+              from mutagen.mp3 import MP3
+              import soundfile as sf
+              require(len(raw) % 144 == 0 and all(raw[i:i+2] == b"\xff\xf3" for i in range(0, len(raw), 144)), "MP3 frame mismatch")
+              info = MP3(io.BytesIO(raw)).info
+              require((info.sample_rate, info.channels, info.bitrate) == (24000, 1, 48000), "Unexpected audio format")
+              audio, sr = sf.read(io.BytesIO(raw), dtype="float32")
+              require(sr == 24000 and audio.ndim == 1 and len(audio) == (len(raw) // 144) * 576, "Incomplete MP3")
+              require(0.2 < len(audio) / sr < 13.8, "Outside player duration limit")
+              peak = float(np.max(np.abs(audio)))
+              active = int(np.count_nonzero(np.abs(audio) > .004))
+              require(np.isfinite(audio).all() and peak > .018 and active > 700, "Silent or invalid signal")
+              return {"duration_ms": round(len(audio) / 24), "peak": round(peak, 5), "active_ms": round(active / 24)}
+          
+          
+          async def generate(prompts):
+              import edge_tts
+              CACHE.mkdir(parents=True, exist_ok=True)
+              semaphore = asyncio.Semaphore(3)
+              results = {}
+          
+              async def one(key, request):
+                  cache_id = digest(encode([VOICE, request]).encode("utf-8"))
+                  path = CACHE / (cache_id + ".mp3")
+                  if path.is_file():
+                      try:
+                          raw = path.read_bytes()
+                          inspect(raw)
+                          results[key] = raw
+                          return
+                      except Exception:
+                          pass
+                  for attempt in range(7):
+                      try:
+                          async with semaphore:
+                              speech = edge_tts.Communicate(request["text"], VOICE, rate=request["rate"],
+                                                            connect_timeout=12, receive_timeout=35)
+                              async def stream():
+                                  return b"".join([x["data"] async for x in speech.stream() if x["type"] == "audio"])
+                              raw = await asyncio.wait_for(stream(), timeout=60)
+                              inspect(raw)
+                              tmp = path.with_suffix(".part")
+                              tmp.write_bytes(raw)
+                              tmp.replace(path)
+                              results[key] = raw
+                              if len(results) % 20 == 0:
+                                  print("Wonder Island verified", len(results), "/", len(prompts), flush=True)
+                              await asyncio.sleep(.4)
+                          return
+                      except Exception as exc:
+                          print("Wonder Island retry", key, attempt + 1, type(exc).__name__, flush=True)
+                          if attempt == 6:
+                              return
+                          await asyncio.sleep(min(45, 2 ** (attempt + 1)) + random.random())
+          
+              await asyncio.gather(*(one(k, v) for k, v in prompts.items()))
+              require(results.keys() == prompts.keys(), "Missing " + str(sorted(prompts.keys() - results.keys())))
+              return results
+          
+          
+          def assemble(src, prompts, audio):
+              require(prompts.keys() == audio.keys(), "Missing audio")
+              spans = tables(src)
+              packs = defaultdict(bytearray)
+              records = {}
+              for group, langs in spans.items():
+                  for key, old in sorted(langs["ar"].items(), key=lambda kv: (str(kv[1][0]), kv[1][-2]) if group != "coach" else ("coach", kv[1][0])):
+                      ident = group + "/" + key
+                      tag = "coach" if group == "coach" else old[0]
+                      filename = "ar" + str(tag) + ".mp3"
+                      chunk = audio[ident]
+                      start = len(packs[filename])
+                      packs[filename].extend(chunk)
+                      langs["ar"][key] = ([] if group == "coach" else [tag]) + [start, len(chunk)]
+                      records[ident] = {"file": filename, "offset": start, "bytes": len(chunk)}
+              require(len(records) == 231 and len(packs) == 10, "Incorrect pack count")
+              packs["ar-3.mp3"] = audio["main/3"]
+              packs["ar-count.mp3"] = b"".join(audio["main/" + str(i)] for i in range(1, 6))
+              packs["ar-stars.mp3"] = audio["demo/0"] + audio["demo/1"]
+              for i, start in enumerate([0, len(audio["demo/0"])]):
+                  ident = "demo/" + str(i)
+                  records[ident] = {"file": "ar-stars.mp3", "offset": start, "bytes": len(audio[ident])}
+              packs = {k: bytes(v) for k, v in packs.items()}
+              require(set(packs) == {f"ar{i}.mp3" for i in range(7)} | {"arask0.mp3","arwalk0.mp3","arcoach.mp3","ar-3.mp3","ar-count.mp3","ar-stars.mp3"}, "Wrong packs")
+              token = "omar-" + digest(b"".join(packs[k] for k in sorted(packs)))[:12]
+              files = dict(src)
+              files["voice.js"] = after(src["voice.js"], "var index=", spans["main"])
+              files["questions.js"] = after(src["questions.js"], ",offsets:", spans["question"])
+              files["coach.js"] = after(src["coach.js"], "var offsets=", spans["coach"])
+              files["sound/edge/index.json"] = encode(spans["main"]) + "\n"
+              files["voice.js"] = re.sub(r"(\.mp3\?v=)[0-9.]+", r"\g<1>" + token, files["voice.js"])
+              files["voice.js"] = files["voice.js"].replace("ar:'ar-SA'", "ar:'ar-LY'")
+              for page in ("index.html", "sound/index.html"):
+                  files[page] = re.sub(r"((?:voice|questions|coach)\.js\?v=)[0-9.]+", r"\g<1>" + token, files[page])
+              files["sound/index.html"] = re.sub(r"(fetch\(path\+'\?v=)[0-9.]+", r"\g<1>" + token, files["sound/index.html"]).replace("Hamed", "Omar").replace("Saudi Arabia", "Libya")
+              require("Omar" in files["sound/index.html"] and all(token in files[x] for x in ("index.html", "voice.js", "sound/index.html")), "Reader or cache token missing")
+              require(inventory(files) == prompts, "Rebuilt sources changed prompts")
+              old = tables(src)
+              for group, langs in tables(files).items():
+                  require(langs == spans[group], "Offset mismatch")
+                  for language in ("en", "fr"):
+                      require(langs[language] == old[group][language], "Other language changed")
+                  for key, loc in langs["ar"].items():
+                      tag = "coach" if group == "coach" else loc[0]
+                      pack = packs["ar" + str(tag) + ".mp3"]
+                      start, size = loc[-2:]
+                      require(pack[start:start+size] == audio[group + "/" + key], "Byte mismatch: " + key)
+              return files, packs, records
+          
+          
+          def main():
+              parser = argparse.ArgumentParser(description=__doc__)
+              parser.add_argument("--check", action="store_true", help="Test text extraction and byte assembly without speech requests")
+              args = parser.parse_args()
+              src = {name: (SRC / name).read_text(encoding="utf-8") for name in FILES}
+              prompts = inventory(src)
+              print("Wonder Island:", len(prompts), "Arabic prompts", flush=True)
+              if args.check:
+                  audio = {k: (k + ".").encode("utf-8") for k in prompts}
+                  assemble(src, prompts, audio)
+                  print("Wonder Island synthetic byte round trip passed")
+                  return
+              audio = asyncio.run(generate(prompts))
+              files, packs, records = assemble(src, prompts, audio)
+              for key, record in records.items():
+                  record.update(prompts[key], sha256=digest(audio[key]), **inspect(audio[key]))
+              manifest = {
+                  "app": "wonder-island", "language": "ar", "voice": VOICE, "format": "24 kHz mono MP3",
+                  "game_clips": 231, "unique_utterances": len(records), "clips": records,
+                  "sample_files": {"ar-3.mp3": ["main/3"], "ar-count.mp3": [f"main/{i}" for i in range(1, 6)],
+                                   "ar-stars.mp3": ["demo/0", "demo/1"]},
+                  "pack_directory": "sound/edge", "packs": {name: {"bytes": len(buf), "sha256": digest(buf)} for name, buf in packs.items()},
+              }
+              payload = {k: s.encode("utf-8") for k, s in files.items()}
+              payload.update({"sound/edge/" + k: buf for k, buf in packs.items()})
+              payload["omar-manifest.json"] = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+              for name, data in payload.items():
+                  path = DEST / name
+                  path.parent.mkdir(parents=True, exist_ok=True)
+                  path.write_bytes(data)
+                  require(path.read_bytes() == data, "Write failed: " + name)
+              print("Wonder Island complete: 233 verified Arabic utterances, 13 MP3s,", len(payload), "files")
+          
+          if __name__ == "__main__":
+              main()
+          PY
+          python3 prepare.py --check
+          python3 -u prepare.py || python3 -u prepare.py
+          for script in voice coach questions; do node --check "delivery/wonder-island/$script.js"; done
+      - name: Save the Omar sound pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: Omar-Wonder-Island
+          path: delivery/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
