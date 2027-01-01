@@ -1,0 +1,121 @@
+name: Omar - All five Arabic audio packs and coverage checks
+on:
+  push:
+    branches: ['test/omar-arabic-audio-20270101']
+    paths: ['.github/workflows/omar-all.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - name: Load Omar-Reading-Flashcards-Star
+        uses: actions/download-artifact@v4
+        with:
+          name: Omar-Reading-Flashcards-Star
+          path: pack
+          run-id: 53175692919
+          github-token: ${{ github.token }}
+      - name: Load Omar-Wonder-Island
+        uses: actions/download-artifact@v4
+        with:
+          name: Omar-Wonder-Island
+          path: pack
+          run-id: 53175743469
+          github-token: ${{ github.token }}
+      - name: Load Omar-Qisas
+        uses: actions/download-artifact@v4
+        with:
+          name: Omar-Qisas
+          path: pack
+          run-id: 53175499141
+          github-token: ${{ github.token }}
+      - name: Prepare verification
+        run: python3 -m pip install --disable-pip-version-check soundfile numpy
+      - name: Verify every MP3, embedded sound, cue and shared look-up
+        run: |
+          python3 -u - <<'PY'
+          from pathlib import Path
+          import json, hashlib, io, base64, sys, time
+          import soundfile as sf
+          import numpy as np
+          root=Path('pack')
+          load=lambda f:json.loads((root/f).read_text())
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          def read(f):return (root/f).read_bytes()
+          def verified(raw,digest=None):
+              if digest:assert sha(raw)==digest
+              pcm,rate=sf.read(io.BytesIO(raw),dtype='float32')
+              assert rate==24000 and pcm.ndim==1 and np.isfinite(pcm).all()
+              assert abs(pcm).max()>.01 and np.count_nonzero(abs(pcm)>.003)>400
+              return len(pcm)/rate
+          def sample(name,b):
+              verified(b)
+              print('LISTEN_SAMPLE',name,len(b),sha(b))
+              v=base64.b64encode(b).decode()
+              for i in range(0,len(v),3600):print('LISTEN_DATA',name,i,v[i:i+3600])
+          rd=load('Omar-Audio.json')
+          assert rd['voice']=='ar-LY-OmarNeural'
+          checks=rd['recordings']
+          readbank={}
+          for kind in ('short','names','long'):
+              obj=json.loads(read('read/audio/'+kind+'.js').decode().split('||{},',1)[1].rsplit(');',1)[0])
+              for key,txt in obj.items():readbank[key]=base64.b64decode(txt,validate=True)
+          assert len(readbank)==197
+          for i,(name,key) in enumerate(zip('ba bi bu ha hi hu dha dhi dhu long'.split(),['بَ','بِ','بُ','حَ','حِ','حُ','ظَ','ظِ','ظُ','بَا'])):sample(name,readbank[key])
+          for id in ['0459','0563','0840','1097','g00']:sample('read'+id,read('read/audio/edge/'+id+'.mp3'))
+          for id in ['000','002','003','005']:sample('card'+id,read('ayah/sounds-190/'+id+'.mp3'))
+          sample('sun',read('ayah/words-190/000.mp3'))
+          sample('guide',read('quran/guide/home.mp3'))
+          allkeys=set()
+          for b in readbank.values():
+              verified(b);allkeys.add(sha(b))
+          for folder,n in [('read/audio/edge',1247),('ayah/words-190',270),('ayah/sounds-190',304),('quran/guide',11)]:
+              files=list((root/folder).glob('*.mp3'))
+              assert len(files)==n
+              for f in files:
+                  b=f.read_bytes()
+                  verified(b);allkeys.add(sha(b))
+          assert allkeys=={m['sha256'] for m in checks.values()}
+          print('VERIFIED 2029 lesson and guide placements')
+          w=load('wonder-island/omar-manifest.json')
+          assert w['voice']==rd['voice'] and len(w['clips'])==233
+          packs={f:read('wonder-island/sound/edge/'+f) for f in w['packs']}
+          for f,b in packs.items():verified(b,w['packs'][f]['sha256'])
+          for key,m in w['clips'].items():
+              start=m['offset']
+              b=packs[m['file']][start:start+m['bytes']]
+              verified(b,m['sha256'])
+              if key=='coach/yes':sample('praise',b)
+          sample('count',packs['ar-count.mp3'])
+          sample('stars',packs['ar-stars.mp3'])
+          print('VERIFIED 233 Wonder Island utterances')
+          q=load('Omar-Qisas.json')
+          assert q['voice']==rd['voice']
+          cues=json.loads(read('qisas/audio/cues.js').decode().split('=',1)[1].strip().rstrip(';'))
+          assert len(cues)==139 and sum(len(c[0])for c in cues)==16968
+          for i,(ts,quiz,ms) in enumerate(cues,1):
+              b=read(f'qisas/audio/{i}.mp3')
+              dura=verified(b,q['sha256'][str(i)])
+              assert abs(dura*1000-ms)<60 and ts[-1]<quiz<ms and quiz%24==0
+              if i==1:
+                  sample('quiz',b[quiz*6:])
+                  sample('narration',b[:quiz*6])
+          print('VERIFIED 139 narration and quiz files')
+          print('Timings total seconds',sum(c[2] for c in cues)//1000)
+          files=sorted(f for f in root.rglob('*') if f.is_file())
+          assert len(list(root.rglob('*.mp3')))==1984
+          index={f.relative_to(root).as_posix():sha(f.read_bytes())for f in files}
+          (root/'SHA256SUMS.txt').write_text(''.join(v+'  '+k+'\n' for k,v in index.items()))
+          print('All verified',len(files),'files',sum(f.stat().st_size for f in files),'bytes')
+          PY
+      - name: Save the Omar sound pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: Omar-Arabic-Audio
+          path: pack/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
