@@ -1,0 +1,219 @@
+name: Prepare I Read Arabic 1.3.1 and Qisas and Wonder Island 1.5.1 with Omar
+on:
+  push:
+    branches: ['build/omar-update-20270101']
+    paths: ['.github/workflows/prepare-omar.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the current published revision
+        uses: actions/checkout@v4
+        with:
+          ref: 80e2a358506f94ba67547071accad0f95bf70074
+          path: site
+      - name: Download the verified Arabic voice pack
+        uses: actions/download-artifact@v4
+        with:
+          name: Omar-Arabic-Audio
+          path: ${{ runner.temp }}/omar
+          run-id: 53176882782
+          github-token: ${{ github.token }}
+      - name: Verify the complete recording inventory
+        run: |
+          cd "$RUNNER_TEMP/omar"
+          test "$(wc -l < SHA256SUMS.txt)" -eq 1997
+          sha256sum --quiet -c SHA256SUMS.txt
+      - name: Select Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Apply Omar MP3s and run app checks
+        working-directory: site
+        env:
+          PACK: ${{ runner.temp }}/omar
+        run: |
+          set -euo pipefail
+          python3 -u - <<'PY'
+          """Run in the clean website checkout with PACK pointing to verified Omar artifacts."""
+          import base64, json, os, shutil, subprocess
+          from pathlib import Path
+
+          pack=Path(os.environ['PACK']).resolve()
+          def update(name,old,new):
+              p=Path(name)
+              text=p.read_text('utf-8')
+              assert old in text,(name,old)
+              p.write_text(text.replace(old,new),'utf-8')
+
+          def notes(name,new):
+              p=Path(name)
+              top,history=p.read_text('utf-8').split('\n\n',1)
+              assert new.splitlines()[0] not in history
+              p.write_text(top+'\n\n'+new.strip()+'\n\n'+history,'utf-8')
+
+          def overlay(name):
+              f=pack/name
+              dst=Path(name)
+              assert f.is_file() and not f.is_symlink() and dst.is_file() and not dst.is_symlink(),name
+              shutil.copyfile(f,dst)
+              assert f.read_bytes()==dst.read_bytes()
+
+          # Existing card IDs and diacritics must match literally, without NFC normalization.
+          mapping=Path('read/audio/edge.js').read_text('utf-8')
+          edge=json.loads(mapping.split('window.ReadEdge=',1)[1].rsplit('}',1)[0]+'}')
+          assert len(edge)==len(set(edge.values()))==1247
+          assert {f.stem for f in (pack/'read/audio/edge').glob('*.mp3')}==set(edge.values())
+          for code in edge.values():
+              assert code.isascii() and code.isalnum()
+              overlay('read/audio/edge/'+code+'.mp3')
+          for kind,count in [('short',84),('long',84),('names',29)]:
+              fn='read/audio/'+kind+'.js'
+              def bank(path):
+                  return json.loads(path.read_text('utf8').split('||{},',1)[1].rsplit('}',1)[0]+'}')
+              old=bank(Path(fn))
+              new=bank(pack/fn)
+              assert len(new)==count and new.keys()==old.keys(),kind
+              for word,encoded in new.items():
+                  raw=base64.b64decode(encoded,validate=True)
+                  assert raw.startswith(b'\xff\xf3') and raw!=base64.b64decode(old[word]),word
+              overlay(fn)
+          for name in ('index.html','sw.js','version.js'):
+              update('read/'+name,'1.3.0','1.3.1')
+          update('read/reader.js',
+                 'voice=voices.find(v=>/^ar[-_]SA/i.test(v.lang))',
+                 r'voice=voices.find(v=>/^ar\b/i.test(v.lang)&&/Omar/i.test(v.name))||voices.find(v=>/^ar[-_]LY/i.test(v.lang))')
+          update('read/reader.js',"phrase.lang=voice?voice.lang:'ar-SA'","phrase.lang=voice?voice.lang:'ar-LY'")
+          # ID3 is optional metadata. The new embedded MP3s start with a 24 kHz MPEG frame.
+          update('read/tools/verify.cjs',
+                 " assert.ok(data.length>850&&data.toString('ascii',0,3)==='ID3',text);",
+                 """ assert.ok(data.length>850,text);
+           if(data.toString('ascii',0,3)!=='ID3'){
+            // At 64 kbit/s and 24 kHz each unpadded MPEG-2 Layer III frame is 192 bytes.
+            assert.equal(data.length%192,0,text+' frame length');
+            for(let at=0;at<data.length;at+=192){
+             assert.equal(data.readUInt16BE(at),0xfff3,text+' MPEG sync');
+             assert.equal(data[at+2]&0xfe,0x84,text+' bitrate and sample rate');
+            }
+           }""")
+          update('read/README.md','the original 197 edited phonics and name recordings plus 1,247 Edge TTS recordings by Hamed','197 phonics and name recordings by Omar plus 1,247 recordings in the same voice')
+          update('read/README.md','The additional recordings were created with','The recordings were created with')
+          update('read/README.md','ar-SA-HamedNeural','ar-LY-OmarNeural')
+          notes('read/CHANGELOG.md',"""## 1.3.1 · 1 January 2027
+
+          - Omar now reads all 1,444 Arabic prompts, including 197 embedded letter sounds and names, as well as all 13 exercise guides.
+          - Short vowels use a pause before an example word. Each clip includes silence before and after the speech to help TV playback.
+          - Refreshed the offline cache and retained saved readers, settings and progress.""")
+
+          # Match the new narration to every chapter and quiz before enabling the new cache key.
+          def timings(f):
+              return json.loads(f.read_text('utf-8').split('window.QISAS_TIMES=',1)[1].strip().rstrip(';'))
+          index=Path('qisas/audio/cues.js')
+          previous=timings(index)
+          entries=timings(pack/index)
+          assert len(previous)==len(entries)==139
+          assert [len(c[0]) for c in previous]==[len(c[0]) for c in entries]
+          assert sum(len(c[0]) for c in entries)==16968
+          for chapter,(words,quiz,ms) in enumerate(entries,1):
+              path='qisas/audio/'+str(chapter)+'.mp3'
+              assert 0<=words[0]<words[-1]<quiz<ms and quiz%24==ms%24==0
+              assert all(a<b for a,b in zip(words,words[1:]))
+              assert (pack/path).stat().st_size==ms*6,path
+              overlay(path)
+          overlay('qisas/audio/cues.js')
+          for name in ('index.html','manifest.webmanifest','narration.js','app.js','README.md'):
+              update('qisas/'+name,'1.5.0','1.5.1')
+          assert 'narration:0' in Path('qisas/app.js').read_text('utf-8')
+          update('qisas/README.md','بصوت حامد','بصوت عمر')
+          notes('qisas/CHANGELOG.md',"""## 1.5.1 — 2027-01-01
+
+          - سجّلنا الفصول الـ139 وأسئلة الفهم بصوت عمر الآلي، وحدّثنا توقيت تظليل الكلمات ليتوافق مع التسجيلات الجديدة.
+          - بقي السرد اختياريًّا ومغلقًا للقرّاء الجدد، واحتفظنا باختيارات القرّاء الحاليّين ومواضع قراءتهم.""")
+          for fn in ('read/version.js','read/reader.js','read/sw.js','qisas/narration.js','qisas/audio/cues.js','qisas/app.js'):
+              subprocess.run(['node','--check',fn],check=True)
+          subprocess.run(['node','read/tools/verify.cjs'],check=True)
+          print('Omar verified for 1444 I Read prompts and 139 Qisas chapters with quizzes and 16968 timed words')
+
+          import hashlib, re
+          wonder=Path('wonder-island')
+          source=pack/wonder
+          manifest=json.loads((source/'omar-manifest.json').read_text())
+          assert manifest['voice']=='ar-LY-OmarNeural'
+          assert manifest['game_clips']==231 and len(manifest['clips'])==233
+          assert len(manifest['packs'])==13
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          def obj(s,marker):
+              return json.JSONDecoder().raw_decode(s.split(marker,1)[1])[0]
+          def tables(d):
+              f=lambda p:(d/p).read_text(encoding='utf-8')
+              idx=obj(f('voice.js'),'var index=')
+              assert idx==json.loads(f('sound/edge/index.json'))
+              return {'main':idx,'question':obj(f('questions.js'),',offsets:'),'coach':obj(f('coach.js'),'var offsets=')}
+          original=tables(wonder)
+          untouched={p:sha(p.read_bytes()) for p in (wonder/'sound/edge').glob('*.mp3') if p.name.startswith(('fr','en'))}
+          assert len(untouched)>=20
+          for name,expected in manifest['packs'].items():
+              assert re.fullmatch('ar[a-z0-9-]*[.]mp3',name)
+              path=wonder/'sound/edge'/name
+              overlay(str(path))
+              assert sha(path.read_bytes())==expected['sha256']
+          for name in ('voice.js','coach.js','questions.js','sound/edge/index.json','index.html','sound/index.html'):
+              dest=wonder/name
+              overlay(str(dest))
+              data=dest.read_text('utf-8')
+              if name.endswith(('js','html')):
+                  data=re.sub(r'(?<=\?v=)omar-[0-9a-f]{12}', '1.5.1', data).replace('?v=1.5.0','?v=1.5.1')
+                  dest.write_text(data,encoding='utf8')
+              assert 'Hamed' not in data
+          update('wonder-island/app.js','v1.5.0','v1.5.1')
+          notes('wonder-island/CHANGELOG.md',"""## 1.5.1 · 1 January 2027
+
+          [Play Wonder Island](https://kelhaloui.github.io/wonder-island/?v=1.5.1) · [Listen to Omar](https://kelhaloui.github.io/wonder-island/sound/?v=1.5.1)
+
+          - Omar reads the Arabic numbers, stories, questions and encouragements. The listening page includes three updated Arabic samples.
+          - Updated the playback positions for all 231 Arabic game clips. English and French recordings and saved islands are unchanged.""")
+          for p,digest in untouched.items():assert sha(p.read_bytes())==digest
+          checked=0
+          for group,index in tables(wonder).items():
+              old=original[group]
+              assert all(index[lang]==old[lang] for lang in ['en','fr'])
+              assert index['ar'].keys()==old['ar'].keys()
+              for key,segment in index['ar'].items():
+                  name='ar'+('coach' if group=='coach' else str(segment[0]))+'.mp3'
+                  start,n=segment[-2:]
+                  item=manifest['clips'][group+'/'+key]
+                  raw=(wonder/'sound/edge'/name).read_bytes()[start:start+n]
+                  assert len(raw)==n and sha(raw)==item['sha256']
+                  checked+=1
+          assert checked==231
+          print('Verified 231 Omar clips and 13 MP3s in Wonder Island, retained',len(untouched),'other recordings')
+          for fn in ['app.js','voice.js','coach.js','questions.js']:
+              subprocess.run(['node','--check',str(wonder/fn)],check=True)
+          for inline in re.findall(r'<script>(.*?)</script>',(wonder/'sound/index.html').read_text(),re.S):
+              subprocess.run(['node','--check','-'],input=inline.encode(),check=True)
+          assert "ar:'ar-LY'" in (wonder/'voice.js').read_text()
+          assert 'Listen to Omar' in (wonder/'sound/index.html').read_text()
+          for fn in ['README.md','index.html']:
+              for old,new in [('?v=1.9.0','?v=1.9.1'),('?v=2.1.0','?v=2.1.1'),('?v=1.3.0','?v=1.3.1'),('?v=1.5.0','?v=1.5.1')]:
+                  update(fn,old,new)
+          update('README.md','[v1.5.0]','[v1.5.1]')
+          for target in ('ayah/270/?v=1.9.1','quran/?v=2.1.1','wonder-island/?v=1.5.1','qisas/?v=1.5.1','read/?v=1.3.1','aerial-tv/?v=1.3.1'):
+              assert target in Path('index.html').read_text(),target
+          print('Checked the five launcher links and unchanged Aerial TV shortcut')
+          PY
+          node --check home.js
+      - name: Stage a clean release branch
+        working-directory: site
+        run: |
+          set -euo pipefail
+          git add -u -- read qisas wonder-island index.html README.md
+          git diff --cached --check
+          git diff --cached --shortstat
+          git diff --cached --name-only | grep -v '\.mp3$' || true
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "I Read Arabic 1.3.1 and Qisas and Wonder Island 1.5.1 with Omar"
+          git push origin HEAD:refs/heads/release/omar-arabic-20270101
+          echo "PREPARED $(git rev-parse HEAD)"
