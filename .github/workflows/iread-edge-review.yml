@@ -1,4 +1,4 @@
-name: I Read Arabic - Short vowel examples in context
+name: I Read Arabic - Compare vowel timing before an example
 on:
   push:
     branches: ['test/iread-edge-harakat-20270101']
@@ -26,16 +26,16 @@ jobs:
           marks = ("َ", "ِ", "ُ")
           examples = [
               ("ba", "بَ", "بَقَرَةٌ"), ("bi", "بِ", "بِنْتٌ"), ("bu", "بُ", "بُسْتَانٌ"),
-              ("ha", "حَ", "حَجَرٌ"), ("hi", "حِ", "حِصَانٌ"), ("hu", "حُ", "حُوتٌ"),
-              ("dha", "ظَ", "ظَرْفٌ"), ("dhi", "ظِ", "ظِلٌّ"), ("dhu", "ظُ", "ظُفْرٌ")
+              ("ha", "حَ", "حَجَرٌ"), ("hi", "حِ", "حِبْرٌ"), ("hu", "حُ", "حُبٌّ"),
+              ("dha", "ظَ", "ظَرْفٌ"), ("dhi", "ظِ", "ظِلٌّ"), ("dhu", "ظُ", "ظُلْمَةٌ")
           ]
 
           async def make():
               manifest = []
-              for tag, rate in [("G","-18%"),("H","-20%")]:
+              for tag, rate in [("J","-30%"),("K","-24%")]:
                   for label, target, word in examples:
                           name = tag+"-"+label+".mp3"
-                          text = target+" ... "+word+"." if tag=="G" else "رَدِّدْ مَعِي. "+target+". "+target+"."
+                          text = target+" ... "+word+"." if tag=="J" else target+"، مِثْلَ "+word+"."
                           file = dest / name
                           try:
                               await asyncio.wait_for(edge_tts.Communicate(text, VOICE, rate=rate).save(str(file)),timeout=30)
@@ -63,6 +63,6 @@ jobs:
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: I-Read-Edge-Context
+          name: I-Read-Edge-Listening
           path: samples/
           retention-days: 5
