@@ -88,7 +88,15 @@ for(const text of targets){
  const raw=ReadClips[text];
  assert.ok(raw,text+' missing audio');
  const data=Buffer.from(raw,'base64');
- assert.ok(data.length>850&&data.toString('ascii',0,3)==='ID3',text);
+ assert.ok(data.length>850,text);
+ if(data.toString('ascii',0,3)!=='ID3'){
+  // At 64 kbit/s and 24 kHz each unpadded MPEG-2 Layer III frame is 192 bytes.
+  assert.equal(data.length%192,0,text+' frame length');
+  for(let at=0;at<data.length;at+=192){
+   assert.equal(data.readUInt16BE(at),0xfff3,text+' MPEG sync');
+   assert.equal(data[at+2]&0xfe,0x84,text+' bitrate and sample rate');
+  }
+ }
 }
 console.log('Read '+READ_VERSION+' • '+targets.size+' built-in readings verified.');
 

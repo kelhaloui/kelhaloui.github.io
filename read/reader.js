@@ -328,10 +328,10 @@ function speak(words){
    const engine=window.speechSynthesis;
    if(!engine||!window.SpeechSynthesisUtterance)return noVoice();
    try{
-     const voices=engine.getVoices(),voice=voices.find(v=>/^ar[-_]SA/i.test(v.lang))||voices.find(v=>/^ar\b/i.test(v.lang));
+     const voices=engine.getVoices(),voice=voices.find(v=>/^ar\b/i.test(v.lang)&&/Omar/i.test(v.name))||voices.find(v=>/^ar[-_]LY/i.test(v.lang))||voices.find(v=>/^ar\b/i.test(v.lang));
      if(voices.length&&!voice)return noVoice();
      const phrase=new SpeechSynthesisUtterance(remaining);
-     phrase.lang=voice?voice.lang:'ar-SA';if(voice)phrase.voice=voice;phrase.rate=opt.slow ? .62 : .9;
+     phrase.lang=voice?voice.lang:'ar-LY';if(voice)phrase.voice=voice;phrase.rate=opt.slow ? .62 : .9;
      phrase.onerror=noVoice;
      engine.speak(phrase);
    }catch(e){noVoice();}

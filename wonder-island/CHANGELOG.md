@@ -1,5 +1,12 @@
 # Wonder Island
 
+## 1.5.1 · 1 January 2027
+
+[Play Wonder Island](https://kelhaloui.github.io/wonder-island/?v=1.5.1) · [Listen to Omar](https://kelhaloui.github.io/wonder-island/sound/?v=1.5.1)
+
+- Omar reads the Arabic numbers, stories, questions and encouragements. The listening page includes three updated Arabic samples.
+- Updated the playback positions for all 231 Arabic game clips. English and French recordings and saved islands are unchanged.
+
 ## 1.5.0 · 31 December 2026
 
 [Walk the island](https://kelhaloui.github.io/wonder-island/?v=1.5.0) · [Hear the new prompts](https://kelhaloui.github.io/wonder-island/sound/?v=1.5.0#questions)
