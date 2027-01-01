@@ -1,0 +1,57 @@
+name: Omar - Qisas stories and quizzes
+on:
+  push:
+    branches: ['test/omar-arabic-audio-20270101']
+    paths: ['.github/workflows/omar-qisas.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - name: Load the matching chapter text and word alignment tool
+        uses: actions/checkout@v4
+        with:
+          ref: fb95d03e1ce6f4add85bc456c73ba9d98df12010
+          sparse-checkout: |
+            tools/edge
+          persist-credentials: false
+      - name: Prepare the narration tools
+        run: python3 -m pip install --disable-pip-version-check edge-tts==7.4.3 imageio-ffmpeg==0.6.0 mutagen
+      - name: Generate and check audio
+        run: |
+          python3 -u - <<'PY'
+          import pathlib as p, json, shutil, subprocess, sys, hashlib
+          f=p.Path('tools/edge/render.py')
+          s=f.read_text()
+          assert s.count('ar-SA-HamedNeural')==1
+          s=s.replace('ar-SA-HamedNeural','ar-LY-OmarNeural').replace('asyncio.Semaphore(4)','asyncio.Semaphore(3)')
+          f.write_text(s)
+          for attempt in range(3):
+              if subprocess.run([sys.executable,'-u',str(f)]).returncode==0:break
+          else:raise SystemExit('Unable to align every chapter')
+          out=p.Path('tools/edge-output/books')
+          entries=json.loads((out/'cues.json').read_text())
+          assert len(entries)==139 and sum(len(e[0]) for e in entries)==16968
+          dest=p.Path('delivery/qisas/audio')
+          dest.mkdir(parents=True)
+          checks={}
+          for n,(words,quiz,ms) in enumerate(entries,1):
+              raw=(out/f'{n}.mp3').read_bytes()
+              assert 0<=words[0]<words[-1]<quiz<ms and len(raw)==6*ms
+              assert all(a<b for a,b in zip(words,words[1:]))
+              (dest/f'{n}.mp3').write_bytes(raw)
+              checks[str(n)]=hashlib.sha256(raw).hexdigest()
+          (dest/'cues.js').write_text('window.QISAS_TIMES='+json.dumps(entries,separators=(',',':'))+';\n')
+          p.Path('delivery/Omar-Qisas.json').write_text(json.dumps(dict(voice="ar-LY-OmarNeural",chapters=139,quiz=139,words=16968,sha256=checks),indent=2))
+          print("VERIFIED 139 chapters and quizzes, 16968 timed words",sum(e[2] for e in entries)//1000,"seconds")
+          PY
+      - name: Save the Omar sound pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: Omar-Qisas
+          path: delivery/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
