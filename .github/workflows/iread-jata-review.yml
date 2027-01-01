@@ -1,0 +1,63 @@
+name: I Read Arabic - Jata Saudi and MSA listening test
+on:
+  push:
+    branches: ['test/iread-edge-harakat-20270101']
+    paths: ['.github/workflows/iread-jata-review.yml']
+permissions: {}
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - name: Prepare Jata Talk Mini by Jata for a non-commercial pronunciation test
+        run: |
+          set -eu
+          python3 -m venv venv
+          venv/bin/python -m pip install -q numpy soundfile onnxruntime huggingface_hub
+          export HF_HUB_DISABLE_XET=1
+          venv/bin/python - <<'PY'
+          from huggingface_hub import snapshot_download
+          snapshot_download("Jata-AI/Jata-Talk-Mini",local_dir="jata",allow_patterns=["models/jata-talk-mini.onnx","speak.py","jata_talk_mini/*","README.md","LICENSE*"])
+          PY
+          echo 'd86195db9c08517e8173a5df7713140f94e22ff656b031a2b3aa37c015831f49  jata/models/jata-talk-mini.onnx' | sha256sum -c -
+      - name: Listen for jeem, thaa and final tanween with manual vowels
+        run: |
+          set -eu
+          cd jata
+          # Jata Talk Mini https://huggingface.co/Jata-AI/Jata-Talk-Mini
+          # CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+          # Adaptation passes pre-vowelled educational words to phonemize.
+          ../venv/bin/python -u - <<'PY'
+          import speak, base64, hashlib, io
+          import numpy as np
+          import soundfile as sf
+          engine=speak.Voca()
+          engine._pieces=lambda text: iter([speak.phonemize(text)])
+          cases=[
+            ("jamal","جَمَلٌ"),("jannah","جَنَّةٌ"),("masjid","مَسْجِدٌ"),("three","ثَلَاثَةٌ"),
+            ("fox","ثَعْلَبٌ"),("shade","ظِلٌّ"),("frog","ضِفْدَعٌ"),("tanwin","ظِلْلُنْ"),
+            ("ja","جَ"),("ji","جِ"),("ju","جُ"),("full","جَمَلٌ، جَنَّةٌ، مَسْجِدٌ، ثَلَاثَةٌ، ثَعْلَبٌ، ظِلٌّ، ضِفْدَعٌ."),
+            ("case","جَمَلُنْ، جَنَّتُنْ، مَسْجِدُنْ، ثَلَاثَتُنْ، ثَعْلَبُنْ، ظِلْلُنْ، ضِفْدَعُنْ."),
+            ("story","خَرَجَ جَادٌ إِلَى الْحَدِيقَةِ. فَرَأَى ثَلَاثَةَ عَصَافِيرَ فَوْقَ الشَّجَرَةِ."),
+            ("count","هَيَّا نَعُدُّ مَعًا. وَاحِدٌ، اِثْنَانِ، ثَلَاثَةٌ. أَحْسَنْتَ يَا صَدِيقِي.")
+          ]
+          n=0
+          for v in ("Male","Female"):
+              for name,text in cases:
+                  key=v+"_"+name
+                  try:
+                      x=np.asarray(engine.speak(text,voice=v,speed=0.86),dtype=float).reshape(-1)
+                      assert np.isfinite(x).all() and np.std(x)>0.002
+                      x=np.pad(x*min(1,0.9/max(abs(x))),(2400,7800))
+                      o=io.BytesIO()
+                      sf.write(o,x,24000,format="MP3",bitrate_mode="CONSTANT",compression_level=0.55)
+                      b=o.getvalue()
+                      print("CLIP",key,len(b),hashlib.sha256(b).hexdigest())
+                      encoded=base64.b64encode(b).decode()
+                      for p in range(0,len(encoded),3600):print("MP3",key,p,encoded[p:p+3600])
+                      n+=1
+                  except Exception as e:
+                      print("RETRY",key,type(e).__name__,str(e)[:90])
+          print("RESULT",n)
+          assert n>=20
+          PY
