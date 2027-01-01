@@ -1,0 +1,67 @@
+name: I Read Arabic - Edge TTS samples
+on:
+  push:
+    branches: ['test/iread-edge-harakat-20270101']
+    paths: ['.github/workflows/iread-edge-samples.yml']
+permissions: {}
+jobs:
+  listen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Install Python edge-tts
+        run: |
+          python3 -m venv voice-env
+          voice-env/bin/python -m pip install --disable-pip-version-check 'edge-tts>=7.2,<8'
+      - name: Synthesise the nine short vowels and three continuous rows
+        run: |
+          voice-env/bin/python - <<'PY'
+          import asyncio, edge_tts, json
+          from pathlib import Path
+          VOICE = "ar-SA-HamedNeural"
+          LETTERS = ("ب", "ح", "ظ")
+          MARKS = ("َ", "ِ", "ُ")
+          SOUNDS = [letter + mark for letter in LETTERS for mark in MARKS]
+          RATES = (("-12%", "A"), ("-28%", "B"))
+          NAMES = ("ba", "bi", "bu", "ha", "hi", "hu", "dha", "dhi", "dhu")
+          BATCH = [(tag + "-" + name, syllable, rate)
+                   for rate, tag in RATES for name, syllable in zip(NAMES, SOUNDS)]
+          BATCH += [("C-" + NAMES[i], "، ".join(SOUNDS[i:i+3]) + ".", "-18%")
+                    for i in range(0, 9, 3)]
+
+          async def main():
+              out = Path('samples')
+              out.mkdir()
+              manifest = []
+              print('edge-tts', edge_tts.__version__, flush=True)
+              for name, text, rate in BATCH:
+                  target = out / (name + '.mp3')
+                  try:
+                      voice = edge_tts.Communicate(text, VOICE, rate=rate, connect_timeout=10, receive_timeout=25)
+                      await asyncio.wait_for(voice.save(str(target)), timeout=50)
+                      if target.stat().st_size < 720:
+                          raise ValueError('Empty response')
+                  except Exception as exc:
+                      target.unlink(missing_ok=True)
+                      print(name, type(exc).__name__, getattr(exc, 'status', ''), flush=True)
+                      if not manifest and name == 'A-bu' and not isinstance(exc, edge_tts.exceptions.NoAudioReceived):
+                          break
+                      continue
+                  print(name, target.stat().st_size, 'bytes', flush=True)
+                  manifest.append(dict(file=target.name, text=text, voice=VOICE, rate=rate))
+                  (out / 'readings.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding='utf-8')
+                  await asyncio.sleep(.45)
+              print('Complete recordings', len(manifest), '/', len(BATCH))
+              if len(manifest) != len(BATCH):
+                  raise SystemExit(1)
+
+          asyncio.run(main())
+          PY
+      - name: Keep the original untrimmed MP3s
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: I-Read-Edge-Hamed
+          path: samples/
+          retention-days: 5
+          if-no-files-found: warn
