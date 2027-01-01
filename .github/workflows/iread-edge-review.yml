@@ -1,4 +1,4 @@
-name: I Read Arabic - Compare Arabic readers on the same nine sounds
+name: I Read Arabic - Compare Arabic readers on the letter jeem
 on:
   push:
     branches: ['test/iread-edge-harakat-20270101']
@@ -8,7 +8,7 @@ jobs:
   compare:
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 5
       matrix:
         part: [0, 1, 2, 3, 4, 5, 6, 7]
     runs-on: ubuntu-latest
@@ -31,9 +31,8 @@ jobs:
           dest=pathlib.Path("samples")
           dest.mkdir()
           examples=[
-            ("ba","بَ","بَقَرَةٌ"),("bi","بِ","بِنْتٌ"),("bu","بُ","بُسْتَانٌ"),
-            ("ha","حَ","حَجَرٌ"),("hi","حِ","حِبْرٌ"),("hu","حُ","حُبٌّ"),
-            ("dha","ظَ","ظَرْفٌ"),("dhi","ظِ","ظِلٌّ"),("dhu","ظُ","ظُلْمَةٌ")
+            ("ja","جَ","جَمَلٌ"),("ji","جِ","جِسْرٌ"),("ju","جُ","جُبْنٌ"),
+            ("jamal","جَمَلٌ",""),("jannah","جَنَّةٌ",""),("masjid","مَسْجِدٌ","")
           ]
           rate="-18%"
           
@@ -52,16 +51,16 @@ jobs:
               subset=voices[int(os.environ["PART"])::8]
               for voice, gender in subset:
                   for label,syllable,word in examples:
-                      text=syllable+" ... "+word+"."
+                      text=syllable+" ... "+word+"." if word else syllable+"."
                       key=voice+"_"+label
                       file=dest/(key+".mp3")
-                      for attempt in range(3):
+                      for attempt in range(5):
                           try:
                               speech=edge_tts.Communicate(text, voice, rate=rate,connect_timeout=10,receive_timeout=20)
                               await asyncio.wait_for(speech.save(str(file)),timeout=31)
                               raw=file.read_bytes()
                               a,sr=sf.read(file)
-                              assert sr==24000 and a.ndim==1 and np.max(abs(a))>.02 and len(a)>sr
+                              assert sr==24000 and a.ndim==1 and np.max(abs(a))>.02 and len(a)>sr*.5
                               assert len(raw)%144==0 and raw[:2]==b'\xff\xf3'
                               # Locate the long pause following the first, short sound.
                               # Keep plenty of silence on either side, at MP3 frame boundaries.
@@ -74,6 +73,7 @@ jobs:
                                   if left-active[0]>=6 and left<141 and active[-1]-right>=13:
                                       split=round((left+right+1)*5/24)
                                       break
+                              if not word: split=len(raw)//144
                               if not split: raise ValueError("No clear pause")
                               sample=raw[:split*144]
                               (dest/(key+"-sound.mp3")).write_bytes(sample)
@@ -86,7 +86,7 @@ jobs:
                               break
                           except Exception as exc:
                               print("RETRY",key,type(exc).__name__,str(exc)[:75])
-                              if isinstance(exc,ValueError):
+                              if word and isinstance(exc,ValueError):
                                   text=syllable+". ... "+word+"."
                               await asyncio.sleep(2+attempt*2)
                       await asyncio.sleep(.3)
@@ -99,6 +99,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: I-Read-Readers-${{ matrix.part }}
+          name: I-Read-Jeem-${{ matrix.part }}
           path: samples/
           retention-days: 2
