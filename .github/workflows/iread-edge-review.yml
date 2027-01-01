@@ -1,0 +1,44 @@
+name: I Read Arabic - Check the generated voice samples
+on:
+  push:
+    branches: ['test/iread-edge-harakat-20270101']
+    paths: ['.github/workflows/iread-edge-review.yml']
+permissions:
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: I-Read-Edge-Hamed
+          path: samples
+          github-token: ${{ github.token }}
+          run-id: 53130752455
+      - name: Compare untrimmed public pronunciation samples
+        run: |
+          python3 -m venv inspect-env
+          inspect-env/bin/pip install --disable-pip-version-check numpy soundfile
+          inspect-env/bin/python - <<'PY'
+          import base64, hashlib, json, pathlib, soundfile as sf, numpy as np
+          root = pathlib.Path('samples')
+          names = 'ba bi bu ha hi hu dha dhi dhu'.split()
+          files = [p+'-'+n+'.mp3' for p in ('A','B') for n in names] + ['C-'+n+'.mp3' for n in names[::3]]
+          assert [m['file'] for m in json.loads((root/'readings.json').read_text())] == files
+          seen=set()
+          for name in files:
+              path=root / name
+              assert path.is_file() and not path.is_symlink() and path.stat().st_size<55000
+              x, rate = sf.read(path)
+              assert rate == 24000 and x.ndim == 1
+              key=hashlib.sha256(x.tobytes()).hexdigest()[:12]
+              print('CHECK', name, key, round(len(x)/24), 'ms total,', round(np.max(abs(x)),4), 'peak,', round(np.sum(abs(x)>.01)/24),'ms over threshold')
+              if key not in seen:
+                  # Include the small, public MP3 test fixture with its diagnostic for listening.
+                  s=base64.b64encode(path.read_bytes()).decode('ascii')
+                  for k in range(0,len(s),3800):
+                      print('LISTEN',key,k,s[k:k+3800])
+                  seen.add(key)
+          print('Distinct waveforms:',len(seen))
+          PY
