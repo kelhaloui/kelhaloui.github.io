@@ -1,4 +1,4 @@
-name: I Read Arabic - Phonics checks with Edge TTS
+name: I Read Arabic - Short vowel examples in context
 on:
   push:
     branches: ['test/iread-edge-harakat-20270101']
@@ -24,19 +24,18 @@ jobs:
           VOICE = "ar-SA-HamedNeural"
           rows = ("ب", "ح", "ظ")
           marks = ("َ", "ِ", "ُ")
-          groups = [
-              ("D", ["ـ", "ـ", "ـ"], "-23%"),
-              ("E", ["أْ", "ئْ", "ؤْ"], "-18%"),
-              ("F", ["ا", "ي", "و"], "+5%")
+          examples = [
+              ("ba", "بَ", "بَقَرَةٌ"), ("bi", "بِ", "بِنْتٌ"), ("bu", "بُ", "بُسْتَانٌ"),
+              ("ha", "حَ", "حَجَرٌ"), ("hi", "حِ", "حِصَانٌ"), ("hu", "حُ", "حُوتٌ"),
+              ("dha", "ظَ", "ظَرْفٌ"), ("dhi", "ظِ", "ظِلٌّ"), ("dhu", "ظُ", "ظُفْرٌ")
           ]
 
           async def make():
               manifest = []
-              for tag, endings, rate in groups:
-                  for letter, label in zip(rows, ("b","h","dh")):
-                      for mark,v,tail in zip(marks,"aiu",endings):
-                          name = tag+"-"+label+v+".mp3"
-                          text = letter+mark+tail
+              for tag, rate in [("G","-18%"),("H","-20%")]:
+                  for label, target, word in examples:
+                          name = tag+"-"+label+".mp3"
+                          text = target+" ... "+word+"." if tag=="G" else "رَدِّدْ مَعِي. "+target+". "+target+"."
                           file = dest / name
                           try:
                               await asyncio.wait_for(edge_tts.Communicate(text, VOICE, rate=rate).save(str(file)),timeout=30)
@@ -52,11 +51,11 @@ jobs:
                           s=base64.b64encode(file.read_bytes()).decode('ascii')
                           for k in range(0,len(s),3800):
                               print('LISTEN',key,k,s[k:k+3800])
-                          manifest.append(dict(file=name, text=text, target=letter+mark, voice=VOICE, rate=rate))
+                          manifest.append(dict(file=name, text=text, target=target, voice=VOICE, rate=rate))
                           await asyncio.sleep(.4)
               (dest/'inputs.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf8')
               print('Got',len(manifest),'readings')
-              assert len(manifest)==27
+              assert len(manifest)==18
 
           asyncio.run(make())
           PY
@@ -64,6 +63,6 @@ jobs:
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: I-Read-Edge-Phonics
+          name: I-Read-Edge-Context
           path: samples/
           retention-days: 5
