@@ -1,0 +1,257 @@
+name: Omar - I Read, Flashcards and Star Journey guidance
+on:
+  push:
+    branches: ['test/omar-arabic-audio-20270101']
+    paths: ['.github/workflows/omar-reading.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        part: [0, 1, 2, 3, 4, 5]
+    steps:
+      - name: Read published prompts from read-src
+        uses: actions/checkout@v4
+        with:
+          repository: kelhaloui/kelhaloui.github.io
+          ref: edad639be45c7bc1e0a2ed884528a9b477594499
+          path: read-src
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/iqra
+          persist-credentials: false
+      - name: Read published prompts from flash-src
+        uses: actions/checkout@v4
+        with:
+          repository: kelhaloui/ayah
+          ref: 549d761908bfe84d177945028c0adf4e30075d87
+          path: flash-src
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/edge/text.json
+            /tools/phonics/clips.json
+          persist-credentials: false
+      - name: Read published prompts from star-src
+        uses: actions/checkout@v4
+        with:
+          repository: kelhaloui/quran
+          ref: be6e1f319b1d6a88ace7f8e71b603ef7aab9ced3
+          path: star-src
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /guide/prompts.json
+          persist-credentials: false
+      - name: Prepare speech tools
+        run: python3 -m pip install --disable-pip-version-check edge-tts==7.4.3 numpy soundfile imageio-ffmpeg==0.6.0
+      - name: Record and decode every clip with TV playback margins
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          python3 -u - "$PART" <<'PY'
+          import sys, json, pathlib, hashlib, asyncio, io, time, random, subprocess, base64, shutil
+          import numpy as np, soundfile as sf, imageio_ffmpeg, edge_tts
+          from pathlib import Path
+          voice='ar-LY-OmarNeural'
+          read=json.loads(Path('read-src/tools/iqra/lines.json').read_text())
+          words=json.loads(Path('flash-src/tools/edge/text.json').read_text())
+          phonics=json.loads(Path('flash-src/tools/phonics/clips.json').read_text())
+          guides=json.loads(Path('star-src/guide/prompts.json').read_text())
+          assert (len(read),len(words),len(phonics),len(guides))==(1444,270,304,11)
+          keys={r["n"]:r["id"] for r in read}
+          assert len(keys)==len(read) and len(set(keys.values()))==len(read)
+          items=list(read)
+          for i,r in enumerate(phonics):
+              if r['key'] in keys:continue
+              k='p%03d'%i
+              keys[r['key']]=k
+              items.append(dict(n=r['key'],id=k,kind='flash-'+r['src'],text=r.get('speech') or r['key']))
+          assert len(items)==1548 and all(w in keys for _,w in words)
+          for k,p in guides.items():
+              items.append(dict(n=p,id='star-'+k,kind='star',text=p))
+          assert len(items)==1559
+          samples={'بَ':'بَقَرَةٌ','بِ':'بِنْتٌ','بُ':'بُسْتَانٌ','حَ':'حَجَرٌ','حِ':'حِبْرٌ','حُ':'حُبٌّ','ظَ':'ظَرْفٌ','ظِ':'ظِلٌّ','ظُ':'ظُلْمَةٌ'}
+          def task(r):
+              code=r['id']; k=r['kind']; v=r['n']; t=r['text']
+              if k=='short':
+                  example=samples.get(v) or next(a['n'] for a in read if a['kind'] in ('example','practice') and a['n'].startswith(v) and ' ' not in a['n'])
+                  return (v+' ... '+example+'.','-18%','isolate')
+              if k=='long':return (v+' ... تَأَمَّلْ.','-30%','isolate')
+              if k=='names':return (v+'.','-13%','full')
+              if k=='shadda':return (v+' تَابَ.','-22%','link')
+              if k in ('sukun','tanween'):return (t.rstrip('.')+' ... تَأَمَّلْ.','-22%','isolate')
+              if k.startswith('flash-'):
+                  if k=='flash-sound' and ' ' not in t:
+                      if t.endswith(('َ','ِ','ُ','ٌ','ً','ٍ')):return (t+' تَابَ.','-22%','link')
+                      return (t+' ... تَأَمَّلْ.','-20%','isolate')
+                  return (t.rstrip('.')+'.','-15%','full')
+              if k in ('guide','star') or (' ' in v and v!='عَبْدُ الْوَدُودِ'):return (t,'-10%','full')
+              if v.endswith(('َ','ِ','ُ','ٌ','ً','ٍ','ًا','ًى')):return (t.rstrip('.')+' تَابَ.', '-15%', 'link')
+              return (t,'-15%','full')
+          ff=imageio_ffmpeg.get_ffmpeg_exe()
+          def decode(raw):
+              x,sr=sf.read(io.BytesIO(raw),dtype='float32')
+              assert sr==24000 and x.ndim==1 and np.isfinite(x).all()
+              return x
+          def bounds(x):
+              ix=np.flatnonzero(abs(x)>max(.0018,.004*np.max(abs(x))))
+              if len(ix)<18:raise ValueError('silent')
+              return int(ix[0]),int(ix[-1]+1)
+          def finish(r,request,raw,marks):
+              text,rate,style=request
+              wave=decode(raw)
+              gap=None
+              if style=='isolate':
+                  a=abs(wave[:len(wave)//240*240].reshape((-1,240))).max(axis=1)
+                  idx=np.flatnonzero(a>max(.004,.012*np.max(a)))
+                  pairs=[(l,h) for l,h in zip(idx[:-1],idx[1:]) if h-l>=23 and l-idx[0]>=6 and idx[-1]-h>=13]
+                  if not pairs:raise ValueError('missing pause')
+                  l,h=max(pairs,key=lambda z:z[1]-z[0])
+                  gap=int(h-l)*10
+                  wave=wave[:int((h+l+1)*120)]
+              elif style=='link':
+                  if len(marks)<2:raise ValueError('missing word boundary')
+                  anchor=int(marks[-1][0]*24)
+                  shift=abs(int(rate[:-1]))
+                  low,high,goal=(68,139,106) if shift<=16 else (88,157,123)
+                  offsets=np.arange(low,high+1,2)
+                  candidates=offsets*24+anchor
+                  assert min(candidates)>96 and max(candidates)+96<len(wave)
+                  rms=np.array([np.mean(wave[i-96:i+96]**2)**.5 for i in candidates])
+                  j=np.argmin(rms+(.12/32768)*abs(offsets-goal))
+                  gap=round(32768*float(rms[j]),2)
+                  wave=wave[:candidates[j]].copy()
+                  wave[-168:]*=np.linspace(1,0,168)
+              a,b=bounds(wave)
+              clean=wave[max(0,a-36*24):b+38*24].copy()
+              peak=float(abs(clean).max())
+              assert peak>.009 and b-a>24*72
+              rms=float(np.mean(wave[a:b]**2)**.5)
+              clean*=min(.85/peak,.135/max(rms,.001),8.0)
+              data=(np.pad(clean,(24*184,24*500))*32767).astype('<i2').tobytes()
+              cmd=[ff,'-loglevel','error','-nostdin','-threads','1','-filter_threads','1','-f','s16le','-ar','24000','-ac','1','-i','pipe:0','-c:a','libmp3lame','-b:a','64k','-write_xing','0','-id3v2_version','0','-f','mp3','pipe:1']
+              out=subprocess.run(cmd,input=data,check=True,stdout=subprocess.PIPE).stdout
+              x=decode(out)
+              left,right=bounds(x)
+              assert left>24*160 and len(x)-right>24*440 and abs(x).max()>.035
+              return out,dict(id=r['id'],kind=r['kind'],mode=style,rate=rate,ms=round((right-left)/24),lead=left//24,tail=(len(x)-right)//24,gap=gap,sha256=hashlib.sha256(out).hexdigest())
+          async def record(r):
+              out=Path('tracks')/r['id']
+              if out.with_suffix('.json').exists() and out.with_suffix('.mp3').exists():return True
+              request=task(r)
+              for attempt in range(6):
+                  try:
+                      t,rate,style=request
+                      raw=bytearray();marks=[]
+                      stream=edge_tts.Communicate(t,voice,rate=rate,pitch='+0Hz',boundary='WordBoundary',connect_timeout=10,receive_timeout=32)
+                      async for event in stream.stream():
+                          if event['type']=='audio':raw+=event['data']
+                          elif event['type']=='WordBoundary':marks.append((event['offset']/10000,event['duration']/10000))
+                      assert len(raw)>1200 and len(raw)%144==0
+                      mp,meta=await asyncio.to_thread(finish,r,request,bytes(raw),marks)
+                      out.with_suffix('.mp3').write_bytes(mp)
+                      out.with_suffix('.json').write_text(json.dumps(meta))
+                      return True
+                  except Exception as e:
+                      print('Retry',r['id'],attempt+1,type(e).__name__,str(e)[:60])
+                      if isinstance(e,(ValueError,AssertionError)) and style!='full':
+                          request=(r['text'].rstrip('.')+' ... تَأَمَّلْ.','-24%' if attempt%2==0 else '-18%','isolate')
+                      if attempt<5:await asyncio.sleep(min(12,2**attempt)+random.random())
+              return False
+          async def main(part):
+              Path('tracks').mkdir(exist_ok=True)
+              if part==0:Path('tracks/mapping.txt').write_text(json.dumps([keys,read,words,phonics,guides]))
+              subset=items[part::6]
+              sem=asyncio.Semaphore(3)
+              async def worker(r):
+                  async with sem:
+                      ok=await record(r)
+                      await asyncio.sleep(.35+random.random()*.15)
+                      return ok
+              for cycle in range(3):
+                  pending=[r for r in subset if not (Path('tracks')/(r['id']+'.json')).exists()]
+                  print('Queue',len(pending),flush=True)
+                  if not pending:break
+                  result=await asyncio.gather(*(worker(r) for r in pending))
+                  bad=[r['id'] for r,good in zip(pending,result) if not good]
+                  if not bad:break
+                  print('Pending',bad,flush=True)
+                  await asyncio.sleep(15)
+              n=len(list(Path('tracks').glob('*.json')))
+              assert n==len(subset),(n,len(subset))
+              print('VERIFIED',n,'Omar recordings')
+          if __name__=='__main__':asyncio.run(main(int(sys.argv[1])))
+          PY
+      - name: Store the verified recordings for assembly
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: omar-part-${{ matrix.part }}
+          path: tracks/
+          retention-days: 5
+          overwrite: true
+          if-no-files-found: error
+  assemble:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Combine recording groups
+        uses: actions/download-artifact@v4
+        with:
+          pattern: omar-part-*
+          path: tracks
+          merge-multiple: true
+      - name: Map every recording to its current app location
+        run: |
+          python3 -u - <<'PY'
+          import hashlib,base64,json,shutil
+          from pathlib import Path
+          from collections import defaultdict
+          keys,read,words,phonics,guides=json.loads(Path('tracks/mapping.txt').read_text())
+          root=Path('delivery')
+          audio=root/'read/audio'
+          flash=root/'ayah'
+          star=root/'quran/guide'
+          for d in [audio/'edge',flash/'sounds-190',flash/'words-190',star]:d.mkdir(parents=True,exist_ok=True)
+          checks={}
+          def clip(key):
+              raw=Path('tracks',key+'.mp3').read_bytes()
+              m=json.loads(Path('tracks',key+'.json').read_text())
+              assert m['sha256']==hashlib.sha256(raw).hexdigest() and m['id']==key
+              assert m['ms']>=72 and m['lead']>=160 and m['tail']>=440
+              checks[key]=m
+              return raw
+          embedded=defaultdict(dict)
+          for r in read:
+              raw=clip(r['id'])
+              if r['kind'] in ('names','short','long'):
+                  embedded[r['kind']][r['n']]=base64.b64encode(raw).decode()
+              else:(audio/'edge'/(r['id']+'.mp3')).write_bytes(raw)
+          for kind,bank in embedded.items():
+              text='Object.assign(window.ReadClips=window.ReadClips||{},'+json.dumps(bank,ensure_ascii=False,indent=1)+');\n'
+              (audio/(kind+'.js')).write_text(text)
+          assert {k:len(v) for k,v in embedded.items()}=={'short':84,'long':84,'names':29}
+          assert len(list((audio/'edge').glob('*.mp3')))==1247
+          for n,(_,word) in enumerate(words):(flash/'words-190'/f'{n:03d}.mp3').write_bytes(clip(keys[word]))
+          for n,r in enumerate(phonics):(flash/'sounds-190'/f'{n:03d}.mp3').write_bytes(clip(keys[r['key']]))
+          for k in guides:(star/(k+'.mp3')).write_bytes(clip('star-'+k))
+          assert len(checks)==1559
+          assert len(list(root.rglob('*.mp3')))==1832
+          print('VERIFIED',len(checks),'distinct clips and 2029 placements, short/long/names embedded')
+          print('Margins',min(m['lead'] for m in checks.values()),min(m['tail'] for m in checks.values()))
+          print('For review:',[r['id'] for r in checks.values() if (r['mode']=='link' and r['gap']>220) or r['ms']<110][:40])
+          (root/'Omar-Audio.json').write_text(json.dumps(dict(voice='ar-LY-OmarNeural',read=1444,ayah=574,guide=11,recordings=checks),indent=2))
+          PY
+      - name: Save the Omar sound pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: Omar-Reading-Flashcards-Star
+          path: delivery/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
