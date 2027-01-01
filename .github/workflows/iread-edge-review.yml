@@ -1,68 +1,104 @@
-name: I Read Arabic - Compare vowel timing before an example
+name: I Read Arabic - Compare Arabic readers on the same nine sounds
 on:
   push:
     branches: ['test/iread-edge-harakat-20270101']
     paths: ['.github/workflows/iread-edge-review.yml']
 permissions: {}
 jobs:
-  check:
+  compare:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7]
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 12
     steps:
-      - name: Install Python edge-tts
+      - name: Prepare voice tools
         run: |
           python3 -m venv voice-env
           voice-env/bin/python -m pip install --disable-pip-version-check edge-tts==7.4.3 numpy soundfile
-      - name: Compare phonics readings using the public exercise text
+      - name: Prepare pronunciation samples only
+        env:
+          PART: ${{ matrix.part }}
         run: |
-          voice-env/bin/python - <<'PY'
-          import pathlib, asyncio, base64, json, edge_tts, hashlib
+          voice-env/bin/python -u - <<'PY'
+          import asyncio, base64, hashlib, json, os, pathlib
+          import edge_tts
           import numpy as np
           import soundfile as sf
-          dest = pathlib.Path('samples')
+          
+          dest=pathlib.Path("samples")
           dest.mkdir()
-          VOICE = "ar-SA-HamedNeural"
-          rows = ("ب", "ح", "ظ")
-          marks = ("َ", "ِ", "ُ")
-          examples = [
-              ("ba", "بَ", "بَقَرَةٌ"), ("bi", "بِ", "بِنْتٌ"), ("bu", "بُ", "بُسْتَانٌ"),
-              ("ha", "حَ", "حَجَرٌ"), ("hi", "حِ", "حِبْرٌ"), ("hu", "حُ", "حُبٌّ"),
-              ("dha", "ظَ", "ظَرْفٌ"), ("dhi", "ظِ", "ظِلٌّ"), ("dhu", "ظُ", "ظُلْمَةٌ")
+          examples=[
+            ("ba","بَ","بَقَرَةٌ"),("bi","بِ","بِنْتٌ"),("bu","بُ","بُسْتَانٌ"),
+            ("ha","حَ","حَجَرٌ"),("hi","حِ","حِبْرٌ"),("hu","حُ","حُبٌّ"),
+            ("dha","ظَ","ظَرْفٌ"),("dhi","ظِ","ظِلٌّ"),("dhu","ظُ","ظُلْمَةٌ")
           ]
-
+          rate="-18%"
+          
           async def make():
-              manifest = []
-              for tag, rate in [("J","-30%"),("K","-24%")]:
-                  for label, target, word in examples:
-                          name = tag+"-"+label+".mp3"
-                          text = target+" ... "+word+"." if tag=="J" else target+"، مِثْلَ "+word+"."
-                          file = dest / name
+              for attempt in range(4):
+                  try:
+                      catalog=await asyncio.wait_for(edge_tts.list_voices(),timeout=20)
+                      voices=sorted((v["ShortName"],v["Gender"]) for v in catalog if v["Locale"].startswith("ar-"))
+                      assert len(voices)>0
+                      break
+                  except Exception:
+                      if attempt==3: raise
+                      await asyncio.sleep(3+attempt*2)
+              print("CATALOG",json.dumps(voices,separators=(',',':')))
+              manifest=[]
+              subset=voices[int(os.environ["PART"])::8]
+              for voice, gender in subset:
+                  for label,syllable,word in examples:
+                      text=syllable+" ... "+word+"."
+                      key=voice+"_"+label
+                      file=dest/(key+".mp3")
+                      for attempt in range(3):
                           try:
-                              await asyncio.wait_for(edge_tts.Communicate(text, VOICE, rate=rate).save(str(file)),timeout=30)
-                              assert 720 <= file.stat().st_size < 50000
-                              x,sr = sf.read(file)
-                              assert sr==24000 and x.ndim==1
+                              speech=edge_tts.Communicate(text, voice, rate=rate,connect_timeout=10,receive_timeout=20)
+                              await asyncio.wait_for(speech.save(str(file)),timeout=31)
+                              raw=file.read_bytes()
+                              a,sr=sf.read(file)
+                              assert sr==24000 and a.ndim==1 and np.max(abs(a))>.02 and len(a)>sr
+                              assert len(raw)%144==0 and raw[:2]==b'\xff\xf3'
+                              # Locate the long pause following the first, short sound.
+                              # Keep plenty of silence on either side, at MP3 frame boundaries.
+                              levels=np.max(np.abs(a[:len(a)//240*240].reshape((-1,240))),axis=1)
+                              active=np.flatnonzero(levels>max(.004,.012*np.max(levels)))
+                              gaps=np.where(np.diff(active)>=23)[0]
+                              split=0
+                              for i in gaps:
+                                  left,right=active[i],active[i+1]
+                                  if left-active[0]>=6 and left<141 and active[-1]-right>=13:
+                                      split=round((left+right+1)*5/24)
+                                      break
+                              if not split: raise ValueError("No clear pause")
+                              sample=raw[:split*144]
+                              (dest/(key+"-sound.mp3")).write_bytes(sample)
+                              sha=hashlib.sha256(sample).hexdigest()
+                              print("CLIP",key,len(sample),sha)
+                              encoded=base64.b64encode(sample).decode()
+                              for p in range(0,len(encoded),3600):
+                                  print("MP3",key,p,encoded[p:p+3600])
+                              manifest.append(dict(voice=voice,gender=gender,target=syllable,text=text,rate=rate,frames=split))
+                              break
                           except Exception as exc:
-                              file.unlink(missing_ok=True)
-                              print(name, type(exc).__name__)
-                              continue
-                          key=hashlib.sha256(x.tobytes()).hexdigest()[:12]
-                          print('CHECK', name, key, round(len(x)/24), 'ms total,', round(np.max(abs(x)),4), 'peak,', round(np.sum(abs(x)>.01)/24),'ms over threshold')
-                          s=base64.b64encode(file.read_bytes()).decode('ascii')
-                          for k in range(0,len(s),3800):
-                              print('LISTEN',key,k,s[k:k+3800])
-                          manifest.append(dict(file=name, text=text, target=target, voice=VOICE, rate=rate))
-                          await asyncio.sleep(.4)
-              (dest/'inputs.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf8')
-              print('Got',len(manifest),'readings')
-              assert len(manifest)==18
-
+                              print("RETRY",key,type(exc).__name__,str(exc)[:75])
+                              if isinstance(exc,ValueError):
+                                  text=syllable+". ... "+word+"."
+                              await asyncio.sleep(2+attempt*2)
+                      await asyncio.sleep(.3)
+              (dest/"inputs.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2))
+              print("RESULT",len(manifest),len(subset)*len(examples))
+              assert len(manifest)==len(subset)*len(examples)
           asyncio.run(make())
           PY
-      - name: Save the intact test MP3s for human review
-        uses: actions/upload-artifact@v4
+      - name: Keep full utterances and extracts briefly for review
         if: always()
+        uses: actions/upload-artifact@v4
         with:
-          name: I-Read-Edge-Listening
+          name: I-Read-Readers-${{ matrix.part }}
           path: samples/
-          retention-days: 5
+          retention-days: 2
