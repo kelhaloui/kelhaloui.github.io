@@ -1,4 +1,4 @@
-name: I Read Arabic - Compare Arabic readers on the letter jeem
+name: I Read Arabic - Saudi Arabic pronunciation check
 on:
   push:
     branches: ['test/iread-edge-harakat-20270101']
@@ -10,7 +10,7 @@ jobs:
       fail-fast: false
       max-parallel: 5
       matrix:
-        part: [0, 1, 2, 3, 4, 5, 6, 7]
+        part: [0, 1]
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -31,8 +31,13 @@ jobs:
           dest=pathlib.Path("samples")
           dest.mkdir()
           examples=[
-            ("ja","جَ","جَمَلٌ"),("ji","جِ","جِسْرٌ"),("ju","جُ","جُبْنٌ"),
-            ("jamal","جَمَلٌ",""),("jannah","جَنَّةٌ",""),("masjid","مَسْجِدٌ","")
+            ("jamal","جَمَلٌ",""),("jannah","جَنَّةٌ",""),("masjid","مَسْجِدٌ",""),
+            ("three","ثَلَاثَةٌ",""),("fox","ثَعْلَبٌ",""),("shade","ظِلٌّ",""),("frog","ضِفْدَعٌ",""),
+            ("shade2","ظِلْلُنْ",""),("shade3","ظِلٌّ",""),("shade4","ظِلٌّ ... ظِلٌّ بَارِدٌ",""),
+            ("start","جَمَلُنْ ... جَنَّتُنْ ... مَسْجِدُنْ",""),("end","ثَلَاثَتُنْ ... ثَعْلَبُنْ ... ظِلْلُنْ ... ضِفْدَعُنْ",""),
+            ("story","خَرَجَ جَادٌ إِلَى الْحَدِيقَةِ. فَرَأَى ثَلَاثَةَ عَصَافِيرَ فَوْقَ الشَّجَرَةِ",""),
+            ("count","هَيَّا نَعُدُّ مَعًا. وَاحِدٌ، اِثْنَانِ، ثَلَاثَةٌ. أَحْسَنْتَ يَا صَدِيقِي",""),
+            ("all","جَمَلٌ، جَنَّةٌ، مَسْجِدٌ. ثَلَاثَةٌ، ثَعْلَبٌ، ظِلٌّ، ضِفْدَعٌ","")
           ]
           rate="-18%"
           
@@ -40,7 +45,7 @@ jobs:
               for attempt in range(4):
                   try:
                       catalog=await asyncio.wait_for(edge_tts.list_voices(),timeout=20)
-                      voices=sorted((v["ShortName"],v["Gender"]) for v in catalog if v["Locale"].startswith("ar-"))
+                      voices=sorted((v["ShortName"],v["Gender"]) for v in catalog if v["Locale"]=="ar-SA")
                       assert len(voices)>0
                       break
                   except Exception:
@@ -48,7 +53,7 @@ jobs:
                       await asyncio.sleep(3+attempt*2)
               print("CATALOG",json.dumps(voices,separators=(',',':')))
               manifest=[]
-              subset=voices[int(os.environ["PART"])::8]
+              subset=voices[int(os.environ["PART"])::2]
               for voice, gender in subset:
                   for label,syllable,word in examples:
                       text=syllable+" ... "+word+"." if word else syllable+"."
@@ -99,6 +104,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: I-Read-Jeem-${{ matrix.part }}
+          name: I-Read-Saudi-${{ matrix.part }}
           path: samples/
           retention-days: 2
