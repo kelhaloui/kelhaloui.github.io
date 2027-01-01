@@ -1,0 +1,45 @@
+name: Prepare Omar recordings for Flashcards and The Star Journey
+on:
+  push:
+    branches: ['build/omar-update-20270101']
+    paths: ['.github/workflows/transfer-omar.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Prepare the staging branch
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github/workflows
+      - name: Download the verified Arabic voice pack
+        uses: actions/download-artifact@v4
+        with:
+          name: Omar-Arabic-Audio
+          path: ${{ runner.temp }}/omar
+          run-id: 53176882782
+          github-token: ${{ github.token }}
+      - name: Verify the complete recording inventory
+        run: |
+          cd "$RUNNER_TEMP/omar"
+          test "$(wc -l < SHA256SUMS.txt)" -eq 1997
+          sha256sum --quiet -c SHA256SUMS.txt
+      - name: Stage only the two public audio folders and their checksums for the other apps
+        run: |
+          set -euo pipefail
+          test "$(find "$RUNNER_TEMP/omar/ayah" -type f -name '*.mp3' | wc -l)" -eq 574
+          test "$(find "$RUNNER_TEMP/omar/quran" -type f -name '*.mp3' | wc -l)" -eq 11
+          git sparse-checkout add omar-transfer
+          mkdir omar-transfer
+          cp -R "$RUNNER_TEMP/omar/ayah" "$RUNNER_TEMP/omar/quran" omar-transfer/
+          grep -E '  (ayah|quran)/' "$RUNNER_TEMP/omar/SHA256SUMS.txt" > omar-transfer/SHA256SUMS.txt
+          test "$(wc -l < omar-transfer/SHA256SUMS.txt)" -eq 585
+          git add -f -- omar-transfer
+          test "$(git diff --cached --name-only | wc -l)" -eq 586
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm 'Stage verified Omar media for the flashcard and guidance releases'
+          git push origin HEAD:refs/heads/build/omar-update-20270101
+          echo "TRANSFER $(git rev-parse HEAD)"
