@@ -16,22 +16,22 @@ jobs:
       OMP_NUM_THREADS: '3'
       MKL_NUM_THREADS: '3'
     steps:
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
       - name: Install open-source SILMA inference on CPU
         run: |
           set -eu
           python -m pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
-          python -m pip install -q --no-deps silma-tts==1.0.5
           python -m pip install -q 'numpy==1.26.4' 'huggingface-hub>=0.27,<1' tqdm soundfile hydra-core matplotlib scipy 'transformers==4.48.3' 'vocos==0.1.0' 'ema-pytorch>=0.5.2' librosa pydub torchdiffeq safetensors 'x-transformers==1.44.8' cached_path 'setuptools<81' click tomli unidecode
+          python -m pip install -q --no-deps silma-tts==1.0.5
           # All examples are written with explicit vowels. Skip the optional
           # NeMo number normalizer, Whisper ASR, and automatic vowel insertion.
           python - <<'PY'
           from importlib.util import find_spec
           from pathlib import Path
-          mod = Path(find_spec("silma_tts").origin).parent / "infer/utils_infer.py"
-          src = mod.read_text()
+          mod = Path(next(iter(find_spec("silma_tts").submodule_search_locations))) / "infer/utils_infer.py"
+          src = mod.read_text().replace("max_allowed_ref_duration=8.05", "max_allowed_ref_duration=9.0")
           mod.write_text("\n".join(line for line in src.splitlines() if not line.startswith(("from nemo_text_processing.", "from catt_tashkeel ", "from transformers import pipeline"))) + "\n")
           PY
       - name: Read short practice phrases with the official SILMA v1 reference
