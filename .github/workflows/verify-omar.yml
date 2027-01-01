@@ -1,0 +1,78 @@
+name: Verify the five live Omar apps
+on:
+  push:
+    branches: ['build/omar-update-20270101']
+    paths: ['.github/workflows/verify-omar.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Download the verified Arabic voice pack
+        uses: actions/download-artifact@v4
+        with:
+          name: Omar-Arabic-Audio
+          path: ${{ runner.temp }}/omar
+          run-id: 53176882782
+          github-token: ${{ github.token }}
+      - name: Verify the complete recording inventory
+        run: |
+          cd "$RUNNER_TEMP/omar"
+          test "$(wc -l < SHA256SUMS.txt)" -eq 1997
+          sha256sum --quiet -c SHA256SUMS.txt
+      - name: Check live launcher, HTML, guidance, MP3s and playback indices
+        run: |
+          python3 -u - <<'PY'
+          import os, json, time, hashlib, concurrent.futures
+          from pathlib import Path
+          from urllib.request import Request,urlopen
+          root=Path(os.environ['RUNNER_TEMP'])/'omar'
+          base='https://kelhaloui.github.io/'
+          urls={'ayah/270/':'1.9.1','ayah/':'1.9.1','quran/':'2.1.1','read/':'1.3.1','qisas/':'1.5.1','wonder-island/':'1.5.1','wonder-island/sound/':'1.5.1'}
+          def get(path):
+              with urlopen(Request(base+path,headers={'User-Agent':'Omar-audio-release-check','Cache-Control':'no-cache'}),timeout=25) as r:
+                  assert r.status==200 and r.url.startswith(base)
+                  return r.read()
+          def verify(path,markers):
+              b=get(path)
+              if markers is None:
+                  f=root/path.split('?')[0]
+                  if b!=f.read_bytes():raise ValueError('different from verified pack')
+              else:
+                  txt=b.decode('utf8')
+                  if any(x not in txt for x in markers):raise ValueError('missing release marker')
+              return len(b)
+          pages={path+'?v='+version:['?v='+version] for path,version in urls.items()}
+          pages['']=[path+'?v='+version for path,version in urls.items() if path not in ('ayah/','wonder-island/sound/')]
+          pages['wonder-island/sound/?v=1.5.1']=['Listen to Omar','Libya','?v=1.5.1']
+          pages['wonder-island/voice.js?v=1.5.1']=['ar-LY','.mp3?v=1.5.1']
+          pages['quran/app.js?v=2.1.1']=['.mp3?v=2.1.1']
+          pages['quran/recite.js']=['ar.husary','Husary_128kbps']
+          pages['ayah/phonics-190.js?v=1.9.1']=['.mp3?v=1.9.1']
+          pages['read/version.js?v=1.3.1']=['1.3.1']
+          pages['qisas/narration.js?v=1.5.1']=['1.5.1']
+          for folder,files in [
+           ('read/',['audio/short.js','audio/names.js','audio/long.js','audio/edge/0459.mp3','audio/edge/0563.mp3','audio/edge/1097.mp3','audio/edge/g00.mp3']),
+           ('qisas/',['audio/cues.js','audio/1.mp3','audio/70.mp3','audio/139.mp3']),
+           ('ayah/',['words-190/000.mp3','words-190/269.mp3','sounds-190/002.mp3','sounds-190/303.mp3']),
+           ('quran/',['guide/'+f.name for f in sorted((root/'quran/guide').glob('*.mp3'))]),
+           ('wonder-island/',['sound/edge/'+f.name for f in sorted((root/'wonder-island/sound/edge').glob('*.mp3'))]+['sound/edge/index.json'])]:
+              for file in files:pages[folder+file+'?v='+urls[folder]]=None
+          pending=pages.copy()
+          for attempt in range(9):
+              if not pending:break
+              if attempt:time.sleep(18)
+              with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+                  jobs={pool.submit(verify,p,markers):p for p,markers in pending.items()}
+                  for job in concurrent.futures.as_completed(jobs):
+                      p=jobs[job]
+                      try:size=job.result()
+                      except Exception as exc:print('Retry',p,str(exc)[:90]);continue
+                      print('LIVE',p,size)
+                      del pending[p]
+          assert not pending,sorted(pending)
+          print('VERIFIED',len(pages),'public URLs;',sum(v is None for v in pages.values()),'byte-for-byte matches')
+          PY
