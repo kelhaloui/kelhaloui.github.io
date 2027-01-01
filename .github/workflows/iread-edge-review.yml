@@ -1,44 +1,69 @@
-name: I Read Arabic - Check the generated voice samples
+name: I Read Arabic - Phonics checks with Edge TTS
 on:
   push:
     branches: ['test/iread-edge-harakat-20270101']
     paths: ['.github/workflows/iread-edge-review.yml']
-permissions:
-  actions: read
+permissions: {}
 jobs:
-  inspect:
+  check:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 6
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: I-Read-Edge-Hamed
-          path: samples
-          github-token: ${{ github.token }}
-          run-id: 53130752455
-      - name: Compare untrimmed public pronunciation samples
+      - name: Install Python edge-tts
         run: |
-          python3 -m venv inspect-env
-          inspect-env/bin/pip install --disable-pip-version-check numpy soundfile
-          inspect-env/bin/python - <<'PY'
-          import base64, hashlib, json, pathlib, soundfile as sf, numpy as np
-          root = pathlib.Path('samples')
-          names = 'ba bi bu ha hi hu dha dhi dhu'.split()
-          files = [p+'-'+n+'.mp3' for p in ('A','B') for n in names] + ['C-'+n+'.mp3' for n in names[::3]]
-          assert [m['file'] for m in json.loads((root/'readings.json').read_text())] == files
-          seen=set()
-          for name in files:
-              path=root / name
-              assert path.is_file() and not path.is_symlink() and path.stat().st_size<55000
-              x, rate = sf.read(path)
-              assert rate == 24000 and x.ndim == 1
-              key=hashlib.sha256(x.tobytes()).hexdigest()[:12]
-              print('CHECK', name, key, round(len(x)/24), 'ms total,', round(np.max(abs(x)),4), 'peak,', round(np.sum(abs(x)>.01)/24),'ms over threshold')
-              if key not in seen:
-                  # Include the small, public MP3 test fixture with its diagnostic for listening.
-                  s=base64.b64encode(path.read_bytes()).decode('ascii')
-                  for k in range(0,len(s),3800):
-                      print('LISTEN',key,k,s[k:k+3800])
-                  seen.add(key)
-          print('Distinct waveforms:',len(seen))
+          python3 -m venv voice-env
+          voice-env/bin/python -m pip install --disable-pip-version-check edge-tts==7.4.3 numpy soundfile
+      - name: Compare phonics readings using the public exercise text
+        run: |
+          voice-env/bin/python - <<'PY'
+          import pathlib, asyncio, base64, json, edge_tts, hashlib
+          import numpy as np
+          import soundfile as sf
+          dest = pathlib.Path('samples')
+          dest.mkdir()
+          VOICE = "ar-SA-HamedNeural"
+          rows = ("ب", "ح", "ظ")
+          marks = ("َ", "ِ", "ُ")
+          groups = [
+              ("D", ["ـ", "ـ", "ـ"], "-23%"),
+              ("E", ["أْ", "ئْ", "ؤْ"], "-18%"),
+              ("F", ["ا", "ي", "و"], "+5%")
+          ]
+
+          async def make():
+              manifest = []
+              for tag, endings, rate in groups:
+                  for letter, label in zip(rows, ("b","h","dh")):
+                      for mark,v,tail in zip(marks,"aiu",endings):
+                          name = tag+"-"+label+v+".mp3"
+                          text = letter+mark+tail
+                          file = dest / name
+                          try:
+                              await asyncio.wait_for(edge_tts.Communicate(text, VOICE, rate=rate).save(str(file)),timeout=30)
+                              assert 720 <= file.stat().st_size < 50000
+                              x,sr = sf.read(file)
+                              assert sr==24000 and x.ndim==1
+                          except Exception as exc:
+                              file.unlink(missing_ok=True)
+                              print(name, type(exc).__name__)
+                              continue
+                          key=hashlib.sha256(x.tobytes()).hexdigest()[:12]
+                          print('CHECK', name, key, round(len(x)/24), 'ms total,', round(np.max(abs(x)),4), 'peak,', round(np.sum(abs(x)>.01)/24),'ms over threshold')
+                          s=base64.b64encode(file.read_bytes()).decode('ascii')
+                          for k in range(0,len(s),3800):
+                              print('LISTEN',key,k,s[k:k+3800])
+                          manifest.append(dict(file=name, text=text, target=letter+mark, voice=VOICE, rate=rate))
+                          await asyncio.sleep(.4)
+              (dest/'inputs.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf8')
+              print('Got',len(manifest),'readings')
+              assert len(manifest)==27
+
+          asyncio.run(make())
           PY
+      - name: Save the intact test MP3s for human review
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: I-Read-Edge-Phonics
+          path: samples/
+          retention-days: 5
