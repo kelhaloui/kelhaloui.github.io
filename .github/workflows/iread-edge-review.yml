@@ -1,4 +1,4 @@
-name: I Read Arabic - Saudi Arabic pronunciation check
+name: I Read Arabic - Saudi voices with connected case endings
 on:
   push:
     branches: ['test/iread-edge-harakat-20270101']
@@ -30,15 +30,13 @@ jobs:
           
           dest=pathlib.Path("samples")
           dest.mkdir()
-          examples=[
-            ("jamal","جَمَلٌ",""),("jannah","جَنَّةٌ",""),("masjid","مَسْجِدٌ",""),
-            ("three","ثَلَاثَةٌ",""),("fox","ثَعْلَبٌ",""),("shade","ظِلٌّ",""),("frog","ضِفْدَعٌ",""),
-            ("shade2","ظِلْلُنْ",""),("shade3","ظِلٌّ",""),("shade4","ظِلٌّ ... ظِلٌّ بَارِدٌ",""),
-            ("start","جَمَلُنْ ... جَنَّتُنْ ... مَسْجِدُنْ",""),("end","ثَلَاثَتُنْ ... ثَعْلَبُنْ ... ظِلْلُنْ ... ضِفْدَعُنْ",""),
-            ("story","خَرَجَ جَادٌ إِلَى الْحَدِيقَةِ. فَرَأَى ثَلَاثَةَ عَصَافِيرَ فَوْقَ الشَّجَرَةِ",""),
-            ("count","هَيَّا نَعُدُّ مَعًا. وَاحِدٌ، اِثْنَانِ، ثَلَاثَةٌ. أَحْسَنْتَ يَا صَدِيقِي",""),
-            ("all","جَمَلٌ، جَنَّةٌ، مَسْجِدٌ. ثَلَاثَةٌ، ثَعْلَبٌ، ظِلٌّ، ضِفْدَعٌ","")
+          nouns=[
+            ("jamal","جَمَلٌ"),("jannah","جَنَّةٌ"),("masjid","مَسْجِدٌ"),
+            ("three","ثَلَاثَةٌ"),("fox","ثَعْلَبٌ"),("shade","ظِلٌّ"),("frog","ضِفْدَعٌ")
           ]
+          # Keep tanween audible before a following word. Save the full phrases
+          # for listening checks before separate vocabulary clips are cut.
+          examples=[(key+"_"+tag,noun+" "+tail,"") for key,noun in nouns for tag,tail in [("a","أَيْضًا"),("h","هُنَا")]]
           rate="-18%"
           
           async def make():
