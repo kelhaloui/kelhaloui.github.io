@@ -1,4 +1,4 @@
-name: I Read Arabic - Jata Saudi and MSA listening test
+name: I Read Arabic - Jata female app samples
 on:
   push:
     branches: ['test/iread-edge-harakat-20270101']
@@ -20,44 +20,54 @@ jobs:
           snapshot_download("Jata-AI/Jata-Talk-Mini",local_dir="jata",allow_patterns=["models/jata-talk-mini.onnx","speak.py","jata_talk_mini/*","README.md","LICENSE*"])
           PY
           echo 'd86195db9c08517e8173a5df7713140f94e22ff656b031a2b3aa37c015831f49  jata/models/jata-talk-mini.onnx' | sha256sum -c -
-      - name: Listen for jeem, thaa and final tanween with manual vowels
+      - name: Generate Jata female app examples for local listening
         run: |
           set -eu
           cd jata
-          # Jata Talk Mini https://huggingface.co/Jata-AI/Jata-Talk-Mini
-          # CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
-          # Adaptation passes pre-vowelled educational words to phonemize.
+          # Model by Jata, CC BY-NC 4.0. Non-commercial educational preview.
+          # https://huggingface.co/Jata-AI/Jata-Talk-Mini
+          # Keep the app's short vowels rather than guessing final vowels at pauses.
           ../venv/bin/python -u - <<'PY'
           import speak, base64, hashlib, io
           import numpy as np
           import soundfile as sf
+          from jata_talk_mini import arabic, text as t
           engine=speak.Voca()
-          engine._pieces=lambda text: iter([speak.phonemize(text)])
-          cases=[
-            ("jamal","جَمَلٌ"),("jannah","جَنَّةٌ"),("masjid","مَسْجِدٌ"),("three","ثَلَاثَةٌ"),
-            ("fox","ثَعْلَبٌ"),("shade","ظِلٌّ"),("frog","ضِفْدَعٌ"),("tanwin","ظِلْلُنْ"),
-            ("ja","جَ"),("ji","جِ"),("ju","جُ"),("full","جَمَلٌ، جَنَّةٌ، مَسْجِدٌ، ثَلَاثَةٌ، ثَعْلَبٌ، ظِلٌّ، ضِفْدَعٌ."),
-            ("case","جَمَلُنْ، جَنَّتُنْ، مَسْجِدُنْ، ثَلَاثَتُنْ، ثَعْلَبُنْ، ظِلْلُنْ، ضِفْدَعُنْ."),
-            ("story","خَرَجَ جَادٌ إِلَى الْحَدِيقَةِ. فَرَأَى ثَلَاثَةَ عَصَافِيرَ فَوْقَ الشَّجَرَةِ."),
-            ("count","هَيَّا نَعُدُّ مَعًا. وَاحِدٌ، اِثْنَانِ، ثَلَاثَةٌ. أَحْسَنْتَ يَا صَدِيقِي.")
-          ]
+          examples=[["ba","بَ"],["bi","بِ"],["bu","بُ"],["ja","جَ"],["ji","جِ"],["ju","جُ"],["tha","ثَ"],["thi","ثِ"],["thu","ثُ"],["dha","ظَ"],["dhi","ظِ"],["dhu","ظُ"],["baa","بَا"],["bii","بِي"],["buu","بُو"],["sukun","أَبْ"],["shadda","أَبَّ"],["tanwin","بٌ"],["camel","جَمَلٌ"],["shade","ظِلٌّ"],["number-three","ثَلَاثَةٌ"],["sun","شَمْسٌ"],["moon","قَمَرٌ"],["tree","شَجَرَةٌ"],["mountain","جَبَلٌ"],["house","بَيْتٌ"],["s_camel","هَذَا جَمَلٌ."],["s_house","هَذَا بَيْتٌ."],["s_grapes","أَنَا أُحِبُّ الْعِنَبَ."],["s_honey","الْعَسَلُ حُلْوٌ."],["teamCount","كَمْ حَبَّةَ تُوتٍ تَرَى؟"],["teamAdd","ثَلَاثُ حَبَّاتِ تُوتٍ وَحَبَّتَانِ إِضَافِيَّتَانِ. كَمِ الْمَجْمُوعُ؟"],["choose","اِخْتَرْ جَزِيرَتَكَ"],["age","كَمْ عُمُرُكَ؟"],["yes","أَحْسَنْتَ! وَجَدْتَ الْجَوَابَ!"],["tale","قَبْلَ أَيَّامٍ كَثِيرَةٍ، كَثِيرَةٍ جِدًّا. كَانَ فِي قَرْيَةٍ رَجُلٌ مَشْهُورٌ جِدًّا."]]
+          def flash(text):
+              phones=arabic.word_phones(text.strip(),linked=False,pause=False)
+              syms=(t.BOS,*phones,t.EOS)
+              return t.Phonemized(syms,tuple(t.SYMBOL_TO_ID[s] for s in syms),(0,)*len(syms))
+          def render(name,text,kind,speed):
+              try:
+                  engine._pieces=lambda x: iter([flash(x) if kind=="flash" else speak.phonemize(x)])
+                  x=np.asarray(engine.speak(text,voice='Female',speed=speed),dtype=float).reshape(-1)
+                  assert np.isfinite(x).all() and np.std(x)>.002
+                  x=np.pad(x*min(1.9,0.85/max(abs(x))),(3600,8800))
+                  buffer=io.BytesIO()
+                  sf.write(buffer,x,24000,format="MP3",bitrate_mode="CONSTANT",compression_level=0.49)
+                  b=buffer.getvalue()
+                  print("CLIP",name,len(b),hashlib.sha256(b).hexdigest())
+                  enc=base64.b64encode(b).decode()
+                  for p in range(0,len(enc),3600): print("MP3",name,p,enc[p:p+3600])
+                  return True
+              except Exception as exc:
+                  print("RETRY",name,type(exc).__name__,str(exc)[:90])
+                  return False
           n=0
-          for v in ("Male","Female"):
-              for name,text in cases:
-                  key=v+"_"+name
-                  try:
-                      x=np.asarray(engine.speak(text,voice=v,speed=0.86),dtype=float).reshape(-1)
-                      assert np.isfinite(x).all() and np.std(x)>0.002
-                      x=np.pad(x*min(1,0.9/max(abs(x))),(2400,7800))
-                      o=io.BytesIO()
-                      sf.write(o,x,24000,format="MP3",bitrate_mode="CONSTANT",compression_level=0.55)
-                      b=o.getvalue()
-                      print("CLIP",key,len(b),hashlib.sha256(b).hexdigest())
-                      encoded=base64.b64encode(b).decode()
-                      for p in range(0,len(encoded),3600):print("MP3",key,p,encoded[p:p+3600])
-                      n+=1
-                  except Exception as e:
-                      print("RETRY",key,type(e).__name__,str(e)[:90])
-          print("RESULT",n)
-          assert n>=20
+          for i,(name,text) in enumerate(examples):
+              if i<26:
+                  ok=render(name,text,"flash",0.76 if i<18 else 0.86)
+                  if not ok: ok=render(name,text,"sentence",0.80)
+              else:
+                  ok=render(name,text,"sentence",0.9)
+              n+=int(ok)
+          extras=[["words_full","جَمَلُنْ، ظِلْلُنْ، ثَلَاثَتُنْ، شَمْسُنْ، قَمَرُنْ، شَجَرَتُنْ، جَبَلُنْ، بَيْتُنْ."],
+                  ["phon1","جَا، جِي، جُو، ثَا، ثِي، ثُو، ظَا، ظِي، ظُو، بَا، بِي، بُو."],
+                  ["tale1","قَبْلَ أَيَّامِنْ كَثِيرَتِنْ، كَثِيرَتِنْ جِدَّا."],
+                  ["tale2","كَانَ فِي قَرْيَتِنْ رَجُلُنْ مَشْهُورُنْ جِدَّا."],
+                  ["teamadd2","ثَلَاثُ حَبَّاتِ تُوتِنْ، وَحَبَّتَانِ إِضَافِيَّتَانِ. كَمِ الْمَجْمُوعُ؟"]]
+          for name,text in extras: render(name,text,"sentence",0.82)
+          print('RESULT',n,len(examples))
+          assert n==len(examples)
           PY
