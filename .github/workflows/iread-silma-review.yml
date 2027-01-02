@@ -1,4 +1,4 @@
-name: I Read Arabic - SILMA v1 pronunciation checks for vowelled nouns
+name: I Read Arabic - SILMA v1 second reference listening test only
 on:
   push:
     branches: ['test/iread-edge-harakat-20270101']
@@ -34,10 +34,10 @@ jobs:
           src = mod.read_text().replace("max_allowed_ref_duration=8.05", "max_allowed_ref_duration=9.0")
           mod.write_text("\n".join(line for line in src.splitlines() if not line.startswith(("from nemo_text_processing.", "from catt_tashkeel ", "from transformers import pipeline"))) + "\n")
           PY
-      - name: Read short practice phrases with the official SILMA v1 reference
+      - name: Preview with the official non-commercial demonstration voice
         run: |
           set -eu
-          curl -fLsS --retry 3 -o silma-voice.wav https://raw.githubusercontent.com/SILMA-AI/silma-tts/main/src/silma_tts/infer/ref_audio_samples/silma-ref-voice-commercial.wav
+          curl -fLsS --retry 3 -o silma-voice.wav https://raw.githubusercontent.com/SILMA-AI/silma-tts/main/src/silma_tts/infer/ref_audio_samples/ar.ref.24k.wav
           python -u - <<'PY'
           import hashlib, base64, pathlib, os
           import soundfile as sf
@@ -50,14 +50,13 @@ jobs:
           ref="ويدقق النظر في القرآن الكريم وسائر الكتب السماوية ويتبع مسالك الرسل العظام عليهم الصلاة والسلام."
           # Use a lead-in to prevent the first word being omitted and a
           # following word to keep the final vowel in connected speech.
+          # SILMA-AI's ar.ref.24k.wav is for demonstration only.
           clips=[
-            ("first","رَدِّدْ مَعِي. جَمَلٌ. جَنَّةٌ. مَسْجِدٌ. أَحْسَنْتَ.",0.85),
-            ("pair","اِسْمَعْ جَيِّدًا. هَذَا جَمَلٌ كَبِيرٌ. وَهَذَا ظِلٌّ بَارِدٌ.",0.87),
-            ("zill","أُكَرِّرُ الْكَلِمَةَ. ظِلٌّ. ظِلٌّ. ظِلٌّ ظَلِيلٌ.",0.86),
-            ("middle","رَدِّدْ مَعِي. ثَلَاثَةٌ. ثَعْلَبٌ. ظِلٌّ. ضِفْدَعٌ. أَحْسَنْتَ.",0.87),
-            ("case","هُنَا ظِلٌّ وَهُنَا نُورٌ. ظِلْلُنْ. ظِلْلُنْ. هَذَا ظِلٌّ.",0.88),
-            ("joins","رَدِّدْ مَعِي. جَمَلُنْ. جَنَّتُنْ. مَسْجِدُنْ. ثَلَاثَتُنْ. ثَعْلَبُنْ. ظِلْلُنْ. ضِفْدَعُنْ. رَائِعٌ.",0.9),
-            ("list","كَلِمَاتٌ. جَمَلٌ، جَنَّةٌ، مَسْجِدٌ. ثَلَاثَةٌ، ثَعْلَبٌ، ظِلٌّ، ضِفْدَعٌ. أَحْسَنْتَ يَا صَدِيقِي.",0.84)
+            ("demo1","رَدِّدْ مَعِي. جَمَلُنْ. جَنَّتُنْ. مَسْجِدُنْ. ثَلَاثَتُنْ. ثَعْلَبُنْ. ظِلْلُنْ. ضِفْدَعُنْ. رَائِعٌ.",0.87),
+            ("demo2","هَيَّا نَقْرَأُ. جَمَلٌ، جَنَّةٌ، مَسْجِدٌ. ثَلَاثَةٌ، ثَعْلَبٌ، ظِلٌّ، ضِفْدَعٌ. أَحْسَنْتَ يَا صَدِيقِي.",0.88),
+            ("demo3","اِسْمَعْ. جَمَلٌ كَبِيرٌ. ظِلٌّ بَارِدٌ. ظِلْلُنْ. ظِلٌّ هُنَا. هَذَا جَمَلٌ وَذَلِكَ ظِلٌّ.",0.90),
+            ("demo4","خَرَجَ جَادٌ إِلَى الْحَدِيقَةِ. فَرَأَى ثَلَاثَةَ عَصَافِيرَ فَوْقَ الشَّجَرَةِ.",0.94),
+            ("demo5","هَيَّا نَعُدُّ مَعًا. وَاحِدٌ، اِثْنَانِ، ثَلَاثَةٌ. أَحْسَنْتَ يَا صَدِيقِي.",0.90)
           ]
           for key,phrase,speed in clips:
               x,rate,_=model.infer(ref_file="silma-voice.wav",ref_text=ref,gen_text=phrase,seed=42,speed=speed,force_tashkeel=False,normalize_numbers=False)
